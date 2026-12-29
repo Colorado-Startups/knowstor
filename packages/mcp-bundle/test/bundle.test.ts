@@ -72,6 +72,9 @@ describe("packages/mcp-bundle", () => {
     ]) {
       assert.ok(APPROVED_AI_CLIENTS.includes(expectedId), `missing registry client: ${expectedId}`);
     }
+    assert.ok(entries.some((e) => e.path === "clients/openai/config.toml"));
+    assert.equal(entries.some((e) => e.path === "clients/codex-cli/settings.json"), false);
+    assert.equal(APPROVED_AI_CLIENTS.includes("codex-cli"), false);
     assert.ok(APPROVED_AI_CLIENTS.length >= AI_CLIENTS.length);
 
     const claudeCode = entries.find((e) => e.path === "clients/claude-code/.mcp.json");

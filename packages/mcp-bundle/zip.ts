@@ -36,7 +36,10 @@ const BUNDLE_TARGETS: readonly BundleTarget[] = APPROVED_REGISTRY_CLIENTS.flatMa
   if (codeAlias) {
     targets.push({ id: codeAlias, entry, variant: "code-mcp" });
   }
-  const cliAlias = entry.aliases.find((alias) => entry.configPath.includes(`/.${alias}/`));
+  const cliAlias =
+    entry.configFormat === "json"
+      ? entry.aliases.find((alias) => entry.configPath.includes(`/.${alias}/`))
+      : undefined;
   if (cliAlias) {
     targets.push({ id: `${cliAlias}-cli`, entry, variant: "cli-httpurl" });
   }
@@ -252,7 +255,10 @@ export function renderClientEntries(options: BundleGenerationOptions): ZipEntryI
       : recipe.remoteConfig;
     const rawFileName = recipe.configPath.split("/").pop() || "";
     const fileName =
-      entry.configFormat === "portal" || !/^[A-Za-z0-9._-]+$/.test(rawFileName)
+      entry.configFormat === "portal" ||
+      rawFileName === "." ||
+      rawFileName === ".." ||
+      !/^[A-Za-z0-9._-]+$/.test(rawFileName)
         ? "connector.json"
         : rawFileName;
     entries.push({

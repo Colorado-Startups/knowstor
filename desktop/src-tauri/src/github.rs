@@ -45,7 +45,7 @@ mod tests {
         assert!(validate_feature_branch("feat/add-resources").is_ok());
         assert!(validate_feature_branch("main").is_err());
         assert!(validate_feature_branch("master").is_err());
-        assert!(validate_target_repository("Colorado-Startups/resourzeus").is_ok());
+        assert!(validate_target_repository("Colorado-Startups/knowstor").is_ok());
         assert!(validate_target_repository("SoulCraft-Org/bastion").is_err());
     }
 }

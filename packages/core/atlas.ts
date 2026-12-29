@@ -273,7 +273,7 @@ export function buildAtlasReport(
   const endowedLaunchPercent = Math.min(100, Math.round(20 + covRatio * 80));
 
   return {
-    schema: "colorado-startups.resourzeus.atlas/v1",
+    schema: "colorado-startups.knowstor.atlas/v1",
     generated_at: nowDate.toISOString(),
     locale,
     total_resources: resources.length,

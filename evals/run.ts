@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pure Node 24 CLI for the 80-prompt Resourzeus /mcp retrieval and zero-leak eval harness.
+// Pure Node 24 CLI for the 80-prompt Knowstor /mcp retrieval and zero-leak eval harness.
 
 import {
   buildLiveDryRunPlan,
@@ -10,7 +10,7 @@ import {
 } from "./harness.ts";
 
 function printHelp(): void {
-  console.log(`resourzeus eval harness (Node 24+ zero-dependency TypeScript, $0 default)
+  console.log(`knowstor eval harness (Node 24+ zero-dependency TypeScript, $0 default)
 
 Usage:
   node evals/run.ts [--check] [--json]

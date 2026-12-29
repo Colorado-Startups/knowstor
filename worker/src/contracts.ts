@@ -15,15 +15,15 @@ import { defaultRateLimitKey, PUBLIC_MCP_TOOLS, type DirectoryAssetBundle, type 
 import {
   EXPLORE_RESOURCES_ACTIONS,
   EXPLORE_RESOURCES_QUEST_ID,
+  KNOWSTOR_EVIDENCE_ISSUER,
   ML_DSA_65_ALGORITHM,
   normalizeHttpsOrigin,
   QUEST_EVIDENCE_PATH,
   QUEST_EVIDENCE_TOKEN_TYPE,
   QUEST_EVIDENCE_TOKEN_VERSION,
-  RESOURZEUS_EVIDENCE_ISSUER,
 } from "./quest-evidence.ts";
 
-export const DEFAULT_PUBLIC_ORIGIN = "https://resourzeus.coloradostartups.org";
+export const DEFAULT_PUBLIC_ORIGIN = "https://knowstor.coloradostartups.org";
 export const EMBED_CONTRACT_PATH = "/embed/contract.json";
 export const EMBED_CONTRACT_VERSION = "character-kit.embed/v1";
 export const QUEST_HOOK_CONTRACT_VERSION = "character-kit.quest-hooks/v1";
@@ -31,7 +31,8 @@ export const DEFAULT_ALLOWED_PARENTS = [
   "https://coloradostartups.org",
   "https://webseidon.coloradostartups.org",
 ] as const;
-export const RESOURZEUS_VERSION = "1.0.2";
+export const KNOWSTOR_VERSION = "2.0.0";
+export const RESOURZEUS_VERSION = KNOWSTOR_VERSION;
 
 const JSON_MEDIA_TYPE = "application/json; charset=utf-8";
 
@@ -43,24 +44,24 @@ function applyCorsHeaders(headers: Headers): Headers {
 }
 
 /**
- * Builds the AgentCardInput for Knowstor (resourzeus) served via character-kit createAgentCardHandler.
+ * Builds the AgentCardInput for Knowstor served via character-kit createAgentCardHandler.
  */
-export function buildResourzeusAgentCardInput(publicOrigin = DEFAULT_PUBLIC_ORIGIN): AgentCardInput {
+export function buildKnowstorAgentCardInput(publicOrigin = DEFAULT_PUBLIC_ORIGIN): AgentCardInput {
   const origin = normalizeHttpsOrigin(publicOrigin, "publicOrigin");
   const toolSkills = PUBLIC_MCP_TOOLS.map((tool) => ({
     id: tool.name,
     name: tool.annotations.title,
     description: tool.description,
-    tags: ["resourzeus", "knowstor", "directory", "read-only", EXPLORE_RESOURCES_QUEST_ID],
+    tags: ["knowstor", "directory", "read-only", EXPLORE_RESOURCES_QUEST_ID],
   }));
 
   return {
-    slug: "resourzeus",
+    slug: "knowstor",
     name: "Knowstor",
     role: "Keeper of Guides & Resources",
     description:
       "Knowstor is an open-source AI-powered Hero Agent from Colorado Startups providing read-only access to verified community guides, resource directories, guided paths, and Atlas coverage.",
-    version: RESOURZEUS_VERSION,
+    version: KNOWSTOR_VERSION,
     a2aUrl: `${origin}/mcp`,
     mcpUrl: `${origin}/mcp`,
     avatarUrl: `${origin}/favicon.svg`,
@@ -80,6 +81,8 @@ export function buildResourzeusAgentCardInput(publicOrigin = DEFAULT_PUBLIC_ORIG
     handoffTargets: ["webseidon", "leaderbeard", "perkules", "calendriel"],
   };
 }
+
+export const buildResourzeusAgentCardInput = buildKnowstorAgentCardInput;
 
 export interface WebseidonEmbedContractOptions {
   publicOrigin?: string;
@@ -107,10 +110,10 @@ export function buildWebseidonEmbedContract(options: WebseidonEmbedContractOptio
   return Object.freeze({
     contractVersion: EMBED_CONTRACT_VERSION,
     character: Object.freeze({
-      slug: "resourzeus",
+      slug: "knowstor",
       name: "Knowstor",
       role: "Keeper of Guides & Resources",
-      version: RESOURZEUS_VERSION,
+      version: KNOWSTOR_VERSION,
       agentCardUrl: `${origin}${AGENT_CARD_PATH}`,
       mcpUrl: `${origin}/mcp`,
     }),
@@ -154,7 +157,7 @@ export function buildWebseidonEmbedContract(options: WebseidonEmbedContractOptio
       contractVersion: QUEST_HOOK_CONTRACT_VERSION,
       verificationModes: Object.freeze(["signed_evidence", "server_action"] as const),
       signedEvidenceAlg: ML_DSA_65_ALGORITHM,
-      evidenceIssuer: RESOURZEUS_EVIDENCE_ISSUER,
+      evidenceIssuer: KNOWSTOR_EVIDENCE_ISSUER,
       questIds: Object.freeze([EXPLORE_RESOURCES_QUEST_ID] as const),
       tokenType: QUEST_EVIDENCE_TOKEN_TYPE,
       tokenVersion: QUEST_EVIDENCE_TOKEN_VERSION,
@@ -184,13 +187,15 @@ export interface AgentCardHandlerWrapperOptions {
 /**
  * Wraps character-kit createAgentCardHandler for Knowstor at /.well-known/agent-card.json.
  */
-export function createResourzeusAgentCardHandler(options: AgentCardHandlerWrapperOptions = {}) {
-  return createAgentCardHandler(buildResourzeusAgentCardInput(options.publicOrigin), {
+export function createKnowstorAgentCardHandler(options: AgentCardHandlerWrapperOptions = {}) {
+  return createAgentCardHandler(buildKnowstorAgentCardInput(options.publicOrigin), {
     path: AGENT_CARD_PATH,
     cacheControl: options.cacheControl ?? SERVER_CARD_CACHE_CONTROL,
     checkRateLimit: options.checkRateLimit,
   });
 }
+
+export const createResourzeusAgentCardHandler = createKnowstorAgentCardHandler;
 
 export interface EmbedContractHandlerOptions {
   publicOrigin?: string;

@@ -1,9 +1,9 @@
-# Knowstor (`Colorado-Startups/resourzeus`)
+# Knowstor (`Colorado-Startups/knowstor`)
 
 [![Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-005DE0.svg)](LICENSE)
 [![Cloudflare Free Edge](https://img.shields.io/badge/Stack-GitHub%20%2B%20Cloudflare%20%2B%20MCP-001970.svg)](THREAT-MODEL.md)
 
-| Surface | [Knowstor Wiki](https://github.com/Colorado-Startups/resourzeus/wiki) · [Board #41](https://github.com/orgs/Colorado-Startups/projects/41) · [Issues](https://github.com/Colorado-Startups/resourzeus/issues) · [Colorado Flagship (`resources`)](https://github.com/Colorado-Startups/resources) |
+| Surface | [Knowstor Wiki](https://github.com/Colorado-Startups/knowstor/wiki) · [Board #41](https://github.com/orgs/Colorado-Startups/projects/41) · [Issues](https://github.com/Colorado-Startups/knowstor/issues) · [Colorado Flagship (`resources`)](https://github.com/Colorado-Startups/resources) |
 | --- | --- |
 
 Open-source AI-powered **Hero Agent** (topic-agnostic exhaustive resource directory engine), **Atlas Mastery** completeness system, hybrid `$0` Cloudflare Static Assets + stateless `/mcp` (`@colorado-startups/character-kit` dual-spec), Dual MCP (`Public Directory` + `Local Builder`), and free Linux desktop installer.

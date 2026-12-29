@@ -1,5 +1,5 @@
 {
-  "name": "colorado-startups-resourzeus",
+  "name": "colorado-startups-knowstor",
   "owner": {
     "name": "Colorado Startups",
     "url": "https://coloradostartups.org"
@@ -9,8 +9,8 @@
   },
   "plugins": [
     {
-      "name": "resourzeus",
-      "source": "./plugins/resourzeus",
+      "name": "knowstor",
+      "source": "./plugins/knowstor",
       "description": "Connect to live Knowstor directories and Atlas Mastery curation tools."
     }
   ]

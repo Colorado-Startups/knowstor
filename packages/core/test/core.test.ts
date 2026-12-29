@@ -30,7 +30,7 @@ import type { EnrichedResource, TaxonomyDoc } from "../types.ts";
 
 const PACKS_DIR = path.resolve("packages/core/packs");
 
-describe("Resourzeus TS Core", () => {
+describe("Knowstor TS Core", () => {
   it("passes all 16 safety self-test cases", () => {
     const code = runSafetySelfTest(() => {});
     assert.equal(code, 0);
@@ -379,7 +379,7 @@ describe("Resourzeus TS Core", () => {
       // Re-init refuses without --force, succeeds with --force
       assert.equal(await cliMain(["init", "--pack", "sponsors", "--dir", tmp]), 2);
       assert.equal(await cliMain(["init", "--pack", "sponsors", "--dir", tmp, "--force"]), 0);
-      assert.match(fs.readFileSync(path.join(tmp, "resourzeus.config.yaml"), "utf8"), /topic: sponsors/);
+      assert.match(fs.readFileSync(path.join(tmp, "knowstor.config.yaml"), "utf8"), /topic: sponsors/);
 
       // Harvest blocks private redirects and uses non-startup substage from sponsors taxonomy
       const origFetch = globalThis.fetch;

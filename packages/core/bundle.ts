@@ -35,7 +35,7 @@ import type {
   EnrichedResource,
   LinkHealthReport,
   ResourceRecord,
-  ResourzeusConfig,
+  KnowstorConfig,
   TaxonomyDoc,
 } from "./types.ts";
 import { parseResourceYaml } from "./yaml.ts";
@@ -74,8 +74,11 @@ function listYamlFiles(dir: string): string[] {
   return out.sort();
 }
 
-export function loadConfig(root: string): ResourzeusConfig {
-  const configPath = path.join(root, "resourzeus.config.yaml");
+export function loadConfig(root: string): KnowstorConfig {
+  const knowstorPath = path.join(root, "knowstor.config.yaml");
+  const legacyPath = path.join(root, "resourzeus.config.yaml");
+  const configPath = fs.existsSync(knowstorPath) ? knowstorPath : legacyPath;
+  const configLabel = path.basename(configPath);
   if (!fs.existsSync(configPath)) {
     return {
       name: "Knowstor Directory",
@@ -83,7 +86,7 @@ export function loadConfig(root: string): ResourzeusConfig {
       attribution: "Knowstor is an AI-powered Hero Agent built with Colorado Startups.",
     };
   }
-  const raw = parseResourceYaml(fs.readFileSync(configPath, "utf8"), "resourzeus.config.yaml");
+  const raw = parseResourceYaml(fs.readFileSync(configPath, "utf8"), configLabel);
   const topicRaw = String(raw.topic ?? "startups");
   const topic = isStarterPackId(topicRaw) ? topicRaw : "startups";
   return {
@@ -103,12 +106,12 @@ export function loadConfig(root: string): ResourzeusConfig {
   };
 }
 
-export function loadTaxonomy(root: string, config: ResourzeusConfig): TaxonomyDoc {
+export function loadTaxonomy(root: string, config: KnowstorConfig): TaxonomyDoc {
   const taxPath = path.resolve(root, config.taxonomy_path ?? "taxonomy.json");
   return JSON.parse(fs.readFileSync(taxPath, "utf8")) as TaxonomyDoc;
 }
 
-export function renderAiMarkdown(bundle: BundleDoc, categoriesDoc: Record<string, unknown>, config: ResourzeusConfig): string {
+export function renderAiMarkdown(bundle: BundleDoc, categoriesDoc: Record<string, unknown>, config: KnowstorConfig): string {
   const active = bundle.resources.filter((r) => r.status === "active");
   const categories = (categoriesDoc.categories ?? {}) as Record<string, { count?: number; summary?: string }>;
   const categoryOrder = Array.isArray(categoriesDoc.category_order)
@@ -199,7 +202,7 @@ function renderStaticAppJs(): string {
   const cfgEl = document.getElementById("mcp-snippet");
   const mcpUrl = location.origin + "/mcp";
   if (endpointEl) endpointEl.textContent = mcpUrl;
-  if (cfgEl) cfgEl.textContent = JSON.stringify({ mcpServers: { resourzeus: { type: "http", url: mcpUrl } } }, null, 2);
+  if (cfgEl) cfgEl.textContent = JSON.stringify({ mcpServers: { knowstor: { type: "http", url: mcpUrl } } }, null, 2);
 
   if (hudBtn && hud) {
     hudBtn.addEventListener("click", () => {
@@ -271,7 +274,7 @@ function renderStaticHtml(
   bundle: BundleDoc,
   categoriesDoc: Record<string, unknown>,
   atlas: AtlasReport,
-  config: ResourzeusConfig,
+  config: KnowstorConfig,
 ): string {
   const locale = bundle.locale ?? DEFAULT_LOCALE;
   const dir = textDirectionForLocale(locale);
@@ -307,7 +310,7 @@ function renderStaticHtml(
   const bountyRows = atlas.micro_bounties
     .slice(0, 6)
     .map((b) => {
-      const repoUrl = validHttpUrl(config.repo_url) || "https://github.com/Colorado-Startups/resourzeus";
+      const repoUrl = validHttpUrl(config.repo_url) || "https://github.com/Colorado-Startups/knowstor";
       const issueUrl = `${repoUrl.replace(/\/+$/, "")}/issues/new?title=${encodeURIComponent(b.title)}&body=${encodeURIComponent(b.plain_action)}`;
       return `<li class="item"><strong>${esc(b.title)}</strong> <span class="meta">(~${b.estimated_seconds}s)</span><div>${esc(b.plain_action)} <a href="${esc(issueUrl)}" rel="noopener">Open suggestion</a></div></li>`;
     })
@@ -411,10 +414,10 @@ export function buildDirectory(options: {
   const taxonomy = loadTaxonomy(root, config);
   const errors = validateTaxonomy(taxonomy);
   if (config.locale !== undefined && !isValidLocaleTag(config.locale)) {
-    errors.push(`resourzeus.config.yaml: locale ${JSON.stringify(config.locale)} must be a valid BCP 47 locale tag`);
+    errors.push(`knowstor.config.yaml: locale ${JSON.stringify(config.locale)} must be a valid BCP 47 locale tag`);
   }
   if (config.default_region !== undefined && !Object.hasOwn(taxonomy.regions ?? {}, config.default_region)) {
-    errors.push(`resourzeus.config.yaml: default_region ${JSON.stringify(config.default_region)} is not in taxonomy.regions`);
+    errors.push(`knowstor.config.yaml: default_region ${JSON.stringify(config.default_region)} is not in taxonomy.regions`);
   }
   const locale = resolveDirectoryLocale(config, taxonomy);
   const defaultRegion = defaultRegionFor(taxonomy, config);
@@ -656,7 +659,7 @@ export function buildDirectory(options: {
       ].join("\n"),
       "utf8",
     );
-    const origin = (options.siteOrigin ?? config.public_url ?? "https://resourzeus.coloradostartups.org").replace(
+    const origin = (options.siteOrigin ?? config.public_url ?? "https://knowstor.coloradostartups.org").replace(
       /\/+$/,
       "",
     );

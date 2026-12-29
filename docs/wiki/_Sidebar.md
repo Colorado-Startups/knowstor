@@ -6,4 +6,4 @@
 - [Dual MCP Verification](MCP-Verification.md)
 - [Evals Harness](Evals-Harness.md)
 - [Board #41](https://github.com/orgs/Colorado-Startups/projects/41)
-- [Issues](https://github.com/Colorado-Startups/resourzeus/issues)
+- [Issues](https://github.com/Colorado-Startups/knowstor/issues)

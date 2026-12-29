@@ -1,4 +1,4 @@
-// Resourzeus Desktop HUD controller (<= 15 KB strict-CSP module).
+// Knowstor Desktop HUD controller (<= 15 KB strict-CSP module).
 // Never accesses or receives raw bearer tokens; delegates privileged actions to Rust Tauri IPC.
 
 let approvedClientLabels = [];
@@ -11,8 +11,8 @@ async function loadApprovedClientsManifest() {
   }
   const { AI_CLIENTS, isAllowedAiClient } = await import("@colorado-startups/character-kit/registry");
   return {
-    schema: "resourzeus.approved-clients/v1",
-    skill_path: ".agents/skills/resourzeus/SKILL.md",
+    schema: "knowstor.approved-clients/v1",
+    skill_path: ".agents/skills/knowstor/SKILL.md",
     clients: AI_CLIENTS.filter((c) => isAllowedAiClient(c.id)).map((c) => ({ id: c.id, name: c.name })),
   };
 }
@@ -178,7 +178,7 @@ export function bindDesktopControls() {
       if (!reply && approvedClientLabels.length === 0) {
         approvedClientLabels = await loadApprovedClientLabels();
       }
-      log.textContent = JSON.stringify(reply ?? { approved_clients: approvedClientLabels.length, skill: ".agents/skills/resourzeus/SKILL.md" }, null, 2);
+      log.textContent = JSON.stringify(reply ?? { approved_clients: approvedClientLabels.length, skill: ".agents/skills/knowstor/SKILL.md" }, null, 2);
     }
   });
 

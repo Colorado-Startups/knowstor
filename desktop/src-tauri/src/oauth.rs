@@ -3,7 +3,7 @@
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
 
-pub const KEYRING_SERVICE: &str = "org.coloradostartups.resourzeus";
+pub const KEYRING_SERVICE: &str = "org.coloradostartups.knowstor";
 const ALLOWED_SECRET_NAMES: [&str; 2] = ["github-token", "cloudflare-token"];
 const ALLOWED_OAUTH_HOSTS: [&str; 4] = [
     "github.com",

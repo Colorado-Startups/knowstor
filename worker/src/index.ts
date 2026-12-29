@@ -7,7 +7,7 @@ import {
 } from "@colorado-startups/character-kit/worker";
 import {
   createEmbedContractHandler,
-  createResourzeusAgentCardHandler,
+  createKnowstorAgentCardHandler,
   DEFAULT_ALLOWED_PARENTS,
   DEFAULT_PUBLIC_ORIGIN,
   EMBED_CONTRACT_PATH,
@@ -42,8 +42,20 @@ export interface WorkerFetchOptions extends PublicMcpOptions {
   questEvidence?: QuestEvidenceHandlerOptions;
 }
 
+const LEGACY_HOST = "resourzeus.coloradostartups.org";
 const STRICT_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
+
+function withDeprecationHeaders(response: Response, successorUrl: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("deprecation", "true");
+  headers.set("link", `<${successorUrl}>; rel="successor-version"`);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 async function fetchJsonAsset<T>(env: WorkerEnv, origin: string, assetPath: string): Promise<T> {
   const response = await env.ASSETS.fetch(new URL(assetPath, origin));
@@ -73,7 +85,7 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
   const publicOrigin = options.publicOrigin ?? DEFAULT_PUBLIC_ORIGIN;
   const mcpOptions: PublicMcpOptions = { ...options, rateLimiter, rateLimitKey: getKey };
 
-  const agentCardHandler = createResourzeusAgentCardHandler({
+  const agentCardHandler = createKnowstorAgentCardHandler({
     publicOrigin,
     checkRateLimit: agentCardRateLimiter ? (req) => !agentCardRateLimiter.check(getKey(req)).allowed : undefined,
   });
@@ -96,6 +108,22 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
   return async function fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
     const normalizedPath = url.pathname.replace(/\/+$/, "") || "/";
+    const isLegacyHost = url.hostname.toLowerCase() === LEGACY_HOST;
+
+    if (isLegacyHost && url.pathname !== "/mcp" && url.pathname !== "/mcp/") {
+      const target = `${publicOrigin}${url.pathname}${url.search}`;
+      return applySecurityHeaders(
+        new Response(null, {
+          status: 301,
+          headers: {
+            location: target,
+            deprecation: "true",
+            link: `<${target}>; rel="successor-version"`,
+          },
+        }),
+        { cacheControl: "public, max-age=3600" },
+      );
+    }
 
     if (url.pathname === "/favicon.ico" && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(null, { status: 204 });
@@ -117,7 +145,7 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
       if (evidenceResponse) return evidenceResponse;
     }
     if (url.pathname === "/mcp" || url.pathname === "/mcp/") {
-      return handlePublicMcpHttp(
+      const mcpResponse = await handlePublicMcpHttp(
         request,
         {
           getResources: () => fetchJsonAsset<DirectoryAssetBundle>(env, url.origin, "/resources.json"),
@@ -129,6 +157,7 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
         },
         mcpOptions,
       );
+      return isLegacyHost ? withDeprecationHeaders(mcpResponse, `${publicOrigin}/mcp`) : mcpResponse;
     }
 
     const assetResponse = await env.ASSETS.fetch(request);
@@ -141,7 +170,7 @@ export default {
 
   async scheduled(_controller: unknown, env: WorkerEnv): Promise<void> {
     // 1-subrequest weekly heartbeat checking that static bundle assets remain readable.
-    const check = await env.ASSETS.fetch("https://resourzeus.internal/resources.json");
+    const check = await env.ASSETS.fetch("https://knowstor.internal/resources.json");
     if (!check.ok) {
       throw new Error(`Scheduled heartbeat failed: HTTP ${check.status}`);
     }

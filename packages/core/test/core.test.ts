@@ -381,6 +381,24 @@ describe("Knowstor TS Core", () => {
       assert.equal(await cliMain(["init", "--pack", "sponsors", "--dir", tmp, "--force"]), 0);
       assert.match(fs.readFileSync(path.join(tmp, "knowstor.config.yaml"), "utf8"), /topic: sponsors/);
 
+      // Legacy project with only resourzeus.config.yaml and custom taxonomy_path refuses init without --force
+      const legacyTmp = fs.mkdtempSync(path.join(os.tmpdir(), "resourzeus-legacy-init-"));
+      try {
+        fs.writeFileSync(
+          path.join(legacyTmp, "resourzeus.config.yaml"),
+          'name: "Legacy Civic"\ntopic: civic\ntaxonomy_path: civic-taxonomy.json\n',
+          "utf8",
+        );
+        assert.equal(await cliMain(["init", "--pack", "startups", "--dir", legacyTmp]), 2);
+        assert.equal(fs.existsSync(path.join(legacyTmp, "knowstor.config.yaml")), false);
+        assert.equal(fs.existsSync(path.join(legacyTmp, "taxonomy.json")), false);
+        assert.equal(loadConfig(legacyTmp).taxonomy_path, "civic-taxonomy.json");
+        assert.equal(await cliMain(["init", "--pack", "startups", "--dir", legacyTmp, "--force"]), 0);
+        assert.equal(fs.existsSync(path.join(legacyTmp, "knowstor.config.yaml")), true);
+      } finally {
+        fs.rmSync(legacyTmp, { recursive: true, force: true });
+      }
+
       // Harvest blocks private redirects and uses non-startup substage from sponsors taxonomy
       const origFetch = globalThis.fetch;
       globalThis.fetch = (async (input: string | URL | Request) => {

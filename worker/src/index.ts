@@ -44,6 +44,12 @@ export interface WorkerFetchOptions extends PublicMcpOptions {
 }
 
 const LEGACY_HOST = "resourzeus.coloradostartups.org";
+const LEGACY_DIRECT_PATHS = new Set<string>([
+  "/mcp",
+  AGENT_CARD_PATH,
+  EMBED_CONTRACT_PATH,
+  QUEST_EVIDENCE_PATH,
+]);
 const STRICT_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
 
@@ -111,7 +117,7 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
     const normalizedPath = url.pathname.replace(/\/+$/, "") || "/";
     const isLegacyHost = url.hostname.toLowerCase() === LEGACY_HOST;
 
-    if (isLegacyHost && url.pathname !== "/mcp" && url.pathname !== "/mcp/") {
+    if (isLegacyHost && !LEGACY_DIRECT_PATHS.has(normalizedPath)) {
       const safePath = url.pathname.replace(/^\/+/, "/");
       const target = `${publicOrigin}${safePath}${url.search}`;
       return applySecurityHeaders(
@@ -132,19 +138,25 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
     }
     if (normalizedPath === AGENT_CARD_PATH) {
       const cardResponse = await agentCardHandler(request);
-      if (cardResponse) return cardResponse;
+      if (cardResponse) {
+        return isLegacyHost ? withDeprecationHeaders(cardResponse, `${publicOrigin}${AGENT_CARD_PATH}`) : cardResponse;
+      }
     }
     if (normalizedPath === EMBED_CONTRACT_PATH) {
       const contractResponse = await embedContractHandler(request, () =>
         fetchJsonAssetSafe<DirectoryAssetBundle>(env, url.origin, "/resources.json"),
       );
-      if (contractResponse) return contractResponse;
+      if (contractResponse) {
+        return isLegacyHost ? withDeprecationHeaders(contractResponse, `${publicOrigin}${EMBED_CONTRACT_PATH}`) : contractResponse;
+      }
     }
     if (normalizedPath === QUEST_EVIDENCE_PATH) {
       const evidenceResponse = await questEvidenceHandler(request, () =>
         fetchJsonAssetSafe<DirectoryAssetBundle>(env, url.origin, "/resources.json"),
       );
-      if (evidenceResponse) return evidenceResponse;
+      if (evidenceResponse) {
+        return isLegacyHost ? withDeprecationHeaders(evidenceResponse, `${publicOrigin}${QUEST_EVIDENCE_PATH}`) : evidenceResponse;
+      }
     }
     if (url.pathname === "/mcp" || url.pathname === "/mcp/") {
       const mcpResponse = await handlePublicMcpHttp(

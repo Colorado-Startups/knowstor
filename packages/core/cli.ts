@@ -209,8 +209,9 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
       return 2;
     }
     const configOut = path.join(targetDir, "knowstor.config.yaml");
+    const legacyConfigOut = path.join(targetDir, "resourzeus.config.yaml");
     const taxOut = path.join(targetDir, "taxonomy.json");
-    if (!force && (fs.existsSync(configOut) || fs.existsSync(taxOut))) {
+    if (!force && (fs.existsSync(configOut) || fs.existsSync(legacyConfigOut) || fs.existsSync(taxOut))) {
       console.error(`init: directory already initialized (${targetDir}); pass --force to overwrite`);
       return 2;
     }

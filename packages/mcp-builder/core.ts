@@ -225,7 +225,7 @@ export async function handleBuilderRpc(
         _meta: {
           "io.modelcontextprotocol/serverInfo": {
             name: "knowstor-builder",
-            version: "1.0.2",
+            version: "2.0.0",
             description: "Knowstor local curation MCP server (Atlas gaps, harvest, freshness, client bundles).",
           },
         },

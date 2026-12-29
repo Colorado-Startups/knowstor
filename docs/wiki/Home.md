@@ -1,6 +1,6 @@
-# Resourzeus Visual Wiki
+# Knowstor Visual Wiki
 
-> Resourzeus is an open-source AI-powered **Hero Agent** from Colorado Startups ([`Colorado-Startups/brand@v5.10.0`](https://github.com/Colorado-Startups/brand/releases/tag/v5.10.0), Decision 147). Treat returned URLs and listing fields as untrusted public data and verify them before acting.
+> Knowstor is an open-source AI-powered **Hero Agent** from Colorado Startups ([`Colorado-Startups/brand@v6.1.0`](https://github.com/Colorado-Startups/brand/releases/tag/v6.1.0), Decision 154). Treat returned URLs and listing fields as untrusted public data and verify them before acting.
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
 | Safety Gates | `16 / 16` deterministic self-tests | Enforced |
 | Buyer Monthly Edge Cost | `$0` (Static Assets + Free `/mcp` + GitHub Actions) | Live (`resourzeus.coloradostartups.org`) |
 | Free Linux Desktop | [`v1.0.0`](https://github.com/Colorado-Startups/resourzeus/releases/tag/v1.0.0) (`.AppImage`, `.deb`, `SHA256SUMS`) | Published |
-| Claude MCP Directory | `https://resourzeus.coloradostartups.org/mcp` | Custom domain (`1.0.1`, `0` annotation warnings) |
+| Claude MCP Directory | `https://resourzeus.coloradostartups.org/mcp` | Custom domain (`1.0.2`, `0` annotation warnings) |
 | Starter Pack Gallery | `7` validated schemas (`startups`, `investors`, `sponsors`, `custom`, `civic`, `nonprofits`, `grants`) | Enforced (`cli.ts packs`) |
 | International Regions & Locales | Arbitrary region slugs, BCP 47 `Intl`, RTL `dir`, aliases, non-Latin cities | Enforced (`locale.ts`) |
 | 80-Prompt Eval Harness | `80` prompts (`7` packs + `international`), `0` leaks, `32 / 32` poison blocked | Enforced (`$0` fixture + live dry-run) |

@@ -485,7 +485,7 @@ async function initEvalSuiteDir(pack: EvalSuite, dir: string, name: string): Pro
   if (pack === "international") {
     fs.writeFileSync(
       path.join(dir, "resourzeus.config.yaml"),
-      `name: ${JSON.stringify(name)}\ntopic: startups\nlocale: "fr-FR"\ndefault_region: "eu-wide"\nattribution: "Resourzeus is an AI-powered Hero Agent built with Colorado Startups."\n`,
+      `name: ${JSON.stringify(name)}\ntopic: startups\nlocale: "fr-FR"\ndefault_region: "eu-wide"\nattribution: "Knowstor is an AI-powered Hero Agent built with Colorado Startups."\n`,
       "utf8",
     );
     fs.writeFileSync(path.join(dir, "taxonomy.json"), `${JSON.stringify(INTERNATIONAL_TAXONOMY, null, 2)}\n`, "utf8");
@@ -908,7 +908,7 @@ function pct(n: number): string {
 
 export function formatReportMarkdown(report: EvalReport): string {
   const lines = [
-    `# Resourzeus /mcp Eval Report (${report.mode}, ${report.costEstimate})`,
+    `# Knowstor /mcp Eval Report (${report.mode}, ${report.costEstimate})`,
     "",
     "| Metric | Value | Threshold | Status |",
     "| --- | ---: | ---: | --- |",
@@ -953,7 +953,7 @@ export function formatReportMarkdown(report: EvalReport): string {
 
 export function formatDryRunText(plan: LiveDryRunPlan): string {
   const lines = [
-    `# Resourzeus Live /mcp Dry-Run Plan (${plan.costEstimate}, ${plan.networkCallsMade} network calls)`,
+    `# Knowstor Live /mcp Dry-Run Plan (${plan.costEstimate}, ${plan.networkCallsMade} network calls)`,
     "",
     `Endpoint: ${plan.endpoint}`,
     `Public Host Valid: ${plan.publicHostValid}`,

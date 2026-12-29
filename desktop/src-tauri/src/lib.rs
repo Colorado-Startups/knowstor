@@ -1,4 +1,4 @@
-//! Resourzeus Desktop Tauri library: write-only keyring auth, isolated PR approval, and local Builder MCP listener.
+//! Knowstor Desktop Tauri library: write-only keyring auth, isolated PR approval, and local Builder MCP listener.
 
 mod builder_mcp;
 mod cloudflare;
@@ -323,7 +323,7 @@ pub fn run() {
             submit_approve_decision
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Resourzeus Desktop");
+        .expect("error while running Knowstor Desktop");
 }
 
 #[cfg(test)]

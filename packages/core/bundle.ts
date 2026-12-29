@@ -78,19 +78,19 @@ export function loadConfig(root: string): ResourzeusConfig {
   const configPath = path.join(root, "resourzeus.config.yaml");
   if (!fs.existsSync(configPath)) {
     return {
-      name: "Resourzeus Directory",
+      name: "Knowstor Directory",
       topic: "startups",
-      attribution: "Resourzeus is an AI-powered Hero Agent built with Colorado Startups.",
+      attribution: "Knowstor is an AI-powered Hero Agent built with Colorado Startups.",
     };
   }
   const raw = parseResourceYaml(fs.readFileSync(configPath, "utf8"), "resourzeus.config.yaml");
   const topicRaw = String(raw.topic ?? "startups");
   const topic = isStarterPackId(topicRaw) ? topicRaw : "startups";
   return {
-    name: String(raw.name ?? "Resourzeus Directory"),
+    name: String(raw.name ?? "Knowstor Directory"),
     topic,
     tagline: raw.tagline ? String(raw.tagline) : undefined,
-    attribution: String(raw.attribution ?? "Resourzeus is an AI-powered Hero Agent built with Colorado Startups."),
+    attribution: String(raw.attribution ?? "Knowstor is an AI-powered Hero Agent built with Colorado Startups."),
     repo_url: raw.repo_url ? String(raw.repo_url) : undefined,
     public_url: raw.public_url ? String(raw.public_url) : undefined,
     locale: raw.locale ? String(raw.locale) : undefined,
@@ -325,9 +325,9 @@ function renderStaticHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="${esc(config.name)} verified directory and keyless Streamable HTTP MCP hub built with Resourzeus.">
+<meta name="description" content="${esc(config.name)} verified directory and keyless Streamable HTTP MCP hub built with Knowstor.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<title>${esc(config.name)} | Resourzeus Atlas</title>
+<title>${esc(config.name)} | Knowstor Atlas</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -529,7 +529,7 @@ export function buildDirectory(options: {
     schema: "colorado-startups.resources.bundle/v1",
     generated_at: generatedAt,
     name: config.name,
-    attribution: config.attribution ?? "Resourzeus is an AI-powered Hero Agent built with Colorado Startups.",
+    attribution: config.attribution ?? "Knowstor is an AI-powered Hero Agent built with Colorado Startups.",
     locale,
     default_region: defaultRegion,
     broad_regions: broadRegions,

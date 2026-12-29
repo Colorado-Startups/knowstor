@@ -1,6 +1,6 @@
 # Community Starter Pack Gallery
 
-Resourzeus ships 7 validated starter schemas under `packages/core/packs/` so any community can launch a topic-agnostic directory with one command.
+Knowstor ships 7 validated starter schemas under `packages/core/packs/` so any community can launch a topic-agnostic directory with one command.
 
 ```mermaid
 flowchart LR

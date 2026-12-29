@@ -1,6 +1,6 @@
 # International Regions & Locales
 
-Resourzeus supports arbitrary region slugs, non-Latin city names, diacritic-tolerant matching, alias resolution, broad cross-region corridors, and BCP 47 locale formatting with zero extra runtime dependencies (Node 24+ `Intl` APIs only).
+Knowstor supports arbitrary region slugs, non-Latin city names, diacritic-tolerant matching, alias resolution, broad cross-region corridors, and BCP 47 locale formatting with zero extra runtime dependencies (Node 24+ `Intl` APIs only).
 
 ```mermaid
 flowchart LR

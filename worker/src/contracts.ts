@@ -1,7 +1,6 @@
 // A2A v1.0 Agent Card configuration and Webseidon Directory Embed Contract.
 // Pure Web Standards ESM: zero node:* imports.
 
-import { isBlockedPrcHost } from "@colorado-startups/character-kit/registry";
 import {
   AGENT_CARD_PATH,
   applySecurityHeaders,
@@ -12,11 +11,12 @@ import {
   SERVER_CARD_CORS_HEADERS,
   type AgentCardInput,
 } from "@colorado-startups/character-kit/worker";
-import { PUBLIC_MCP_TOOLS, type DirectoryAssetBundle } from "./mcp.ts";
+import { defaultRateLimitKey, PUBLIC_MCP_TOOLS, type DirectoryAssetBundle, type PublicMcpRateLimiter } from "./mcp.ts";
 import {
   EXPLORE_RESOURCES_ACTIONS,
   EXPLORE_RESOURCES_QUEST_ID,
   ML_DSA_65_ALGORITHM,
+  normalizeHttpsOrigin,
   QUEST_EVIDENCE_PATH,
   QUEST_EVIDENCE_TOKEN_TYPE,
   QUEST_EVIDENCE_TOKEN_VERSION,
@@ -34,26 +34,6 @@ export const DEFAULT_ALLOWED_PARENTS = [
 export const RESOURZEUS_VERSION = "1.0.2";
 
 const JSON_MEDIA_TYPE = "application/json; charset=utf-8";
-
-function normalizeHttpsOrigin(rawOrigin: string, label: string): string {
-  const cleaned = String(rawOrigin ?? "").trim().replace(/\/+$/, "");
-  let parsed: URL;
-  try {
-    parsed = new URL(cleaned);
-  } catch {
-    throw new TypeError(`${label} must be a valid https:// origin`);
-  }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || !parsed.hostname) {
-    throw new TypeError(`${label} must be a valid https:// origin without credentials`);
-  }
-  if (parsed.pathname !== "/" || parsed.search || parsed.hash) {
-    throw new TypeError(`${label} must be an HTTPS origin without path, query, or fragment`);
-  }
-  if (isBlockedPrcHost(parsed.hostname)) {
-    throw new TypeError(`${label} cannot target blocked PRC hosts: ${parsed.hostname}`);
-  }
-  return parsed.origin;
-}
 
 function applyCorsHeaders(headers: Headers): Headers {
   for (const [key, value] of SERVER_CARD_CORS_HEADERS) {
@@ -216,7 +196,8 @@ export interface EmbedContractHandlerOptions {
   publicOrigin?: string;
   allowedParents?: readonly string[];
   cacheControl?: string;
-  checkRateLimit?: (request: Request) => Promise<boolean> | boolean;
+  rateLimiter?: PublicMcpRateLimiter | null;
+  rateLimitKey?: (request: Request) => string;
 }
 
 /**
@@ -227,6 +208,7 @@ export function createEmbedContractHandler(options: EmbedContractHandlerOptions 
     typeof options.cacheControl === "string" && options.cacheControl.trim()
       ? options.cacheControl.trim()
       : SERVER_CARD_CACHE_CONTROL;
+  const getKey = options.rateLimitKey ?? defaultRateLimitKey;
 
   return async function handleEmbedContractRequest(
     request: Request,
@@ -237,13 +219,13 @@ export function createEmbedContractHandler(options: EmbedContractHandlerOptions 
       return null;
     }
 
-    if (typeof options.checkRateLimit === "function") {
-      const limited = await options.checkRateLimit(request);
-      if (limited) {
+    if (options.rateLimiter) {
+      const rate = options.rateLimiter.check(getKey(request));
+      if (!rate.allowed) {
         const headers = applyCorsHeaders(
           new Headers([
             ["content-type", JSON_MEDIA_TYPE],
-            ["retry-after", "60"],
+            ["retry-after", String(rate.retryAfterSec)],
           ]),
         );
         return applySecurityHeaders(

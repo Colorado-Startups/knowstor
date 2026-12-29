@@ -8,6 +8,7 @@ import {
 import {
   createEmbedContractHandler,
   createResourzeusAgentCardHandler,
+  DEFAULT_ALLOWED_PARENTS,
   DEFAULT_PUBLIC_ORIGIN,
   EMBED_CONTRACT_PATH,
 } from "./contracts.ts";
@@ -80,11 +81,12 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
   const embedContractHandler = createEmbedContractHandler({
     publicOrigin,
     allowedParents: options.allowedParents,
-    checkRateLimit: rateLimiter ? (req) => !rateLimiter.check(getKey(req)).allowed : undefined,
+    rateLimiter,
+    rateLimitKey: getKey,
   });
 
   const questEvidenceHandler = createQuestEvidenceHandler({
-    allowedAudiences: options.allowedParents,
+    allowedAudiences: options.allowedParents ?? DEFAULT_ALLOWED_PARENTS,
     ...options.questEvidence,
     rateLimiter:
       options.questEvidence?.rateLimiter !== undefined ? options.questEvidence.rateLimiter : rateLimiter,

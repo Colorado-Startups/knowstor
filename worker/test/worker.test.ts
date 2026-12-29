@@ -772,6 +772,19 @@ describe("worker/src/mcp & index", () => {
         405,
       );
 
+      const rlFetch = createWorkerFetch({
+        rateLimiter: createRateLimiter({ maxRequests: 1, windowMs: 60_000 }),
+      });
+      const embedReq = () =>
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}${EMBED_CONTRACT_PATH}`, {
+          headers: { "cf-connecting-ip": "203.0.113.81" },
+        });
+      assert.equal((await rlFetch(embedReq(), env)).status, 200);
+      const embedLimited = await rlFetch(embedReq(), env);
+      assert.equal(embedLimited.status, 429);
+      const retryAfter = Number(embedLimited.headers.get("retry-after"));
+      assert.ok(Number.isFinite(retryAfter) && retryAfter >= 1 && retryAfter <= 60);
+
       // Verify wrangler.jsonc scopes run_worker_first for both top-level and env.production
       const wrangler = JSON.parse(fs.readFileSync(path.resolve("worker/wrangler.jsonc"), "utf8")) as {
         assets: { run_worker_first: string[] };
@@ -970,6 +983,44 @@ describe("worker/src/mcp & index", () => {
         );
         assert.equal(unauthRes.status, 401);
         assert.match(unauthRes.headers.get("www-authenticate") ?? "", /Bearer/);
+
+        const unlistedAudRes = await configuredFetch(
+          new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: "Bearer verified-session" },
+            body: JSON.stringify({ action: "resource_view", resourceId: "starter-hub", aud: "https://unlisted.example" }),
+          }),
+          env,
+        );
+        assert.equal(unlistedAudRes.status, 400);
+        const unlistedAudBody = (await unlistedAudRes.json()) as { error: string };
+        assert.equal(unlistedAudBody.error, "invalid_audience");
+
+        // Fail closed when allowedAudiences is explicitly empty and reject invalid/PRC entries.
+        const emptyAudFetch = createWorkerFetch({
+          questEvidence: {
+            signingKey: { kid, privateKey: keyPair.privateKey },
+            verifyCaller: () => ({ ok: true, sub: "member-99" }),
+            allowedAudiences: [],
+          },
+        });
+        const emptyAudRes = await emptyAudFetch(
+          new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "resource_view", resourceId: "starter-hub", aud: "https://coloradostartups.org" }),
+          }),
+          env,
+        );
+        assert.equal(emptyAudRes.status, 400);
+
+        assert.throws(() =>
+          createWorkerFetch({
+            questEvidence: {
+              allowedAudiences: ["https://api.deepseek.com"],
+            },
+          }),
+        );
 
         const issuedRes = await configuredFetch(
           new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {

@@ -4,7 +4,7 @@
 
 import { isBlockedPrcHost } from "@colorado-startups/character-kit/registry";
 import { applySecurityHeaders, readBoundedBody } from "@colorado-startups/character-kit/worker";
-import type { DirectoryAssetBundle, PublicMcpRateLimiter } from "./mcp.ts";
+import { defaultRateLimitKey, type DirectoryAssetBundle, type PublicMcpRateLimiter } from "./mcp.ts";
 
 export const EXPLORE_RESOURCES_QUEST_ID = "explore_resources";
 export const RESOURZEUS_EVIDENCE_ISSUER = "cs:resourzeus";
@@ -227,21 +227,23 @@ function matchesAudience(aud: string | readonly string[], expectedList: readonly
   return aud.some((entry) => expectedList.includes(entry));
 }
 
-function defaultRateLimitKey(request: Request): string {
-  return request.headers.get("cf-connecting-ip")?.trim() || "direct";
-}
-
-function isSafeHttpsAudience(raw: string): string | null {
-  if (typeof raw !== "string" || !raw.trim()) return null;
+export function normalizeHttpsOrigin(rawOrigin: string, label: string): string {
+  const cleaned = String(rawOrigin ?? "").trim().replace(/\/+$/, "");
   let parsed: URL;
   try {
-    parsed = new URL(raw.trim());
+    parsed = new URL(cleaned);
   } catch {
-    return null;
+    throw new TypeError(`${label} must be a valid https:// origin`);
   }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || !parsed.hostname) return null;
-  if (parsed.pathname !== "/" || parsed.search || parsed.hash) return null;
-  if (isBlockedPrcHost(parsed.hostname)) return null;
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || !parsed.hostname) {
+    throw new TypeError(`${label} must be a valid https:// origin without credentials`);
+  }
+  if (parsed.pathname !== "/" || parsed.search || parsed.hash) {
+    throw new TypeError(`${label} must be an HTTPS origin without path, query, or fragment`);
+  }
+  if (isBlockedPrcHost(parsed.hostname)) {
+    throw new TypeError(`${label} cannot target blocked PRC hosts: ${parsed.hostname}`);
+  }
   return parsed.origin;
 }
 
@@ -660,10 +662,15 @@ export async function verifyExploreResourcesEvidence(
 export function createQuestEvidenceHandler(options: QuestEvidenceHandlerOptions = {}) {
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_EVIDENCE_REQUEST_BYTES;
   const issuer = options.issuer ?? RESOURZEUS_EVIDENCE_ISSUER;
-  const allowedAudiences = (options.allowedAudiences ?? []).flatMap((raw) => {
-    const safe = isSafeHttpsAudience(raw);
-    return safe ? [safe] : [];
-  });
+  const allowedAudiences: string[] = [];
+  const seenAudiences = new Set<string>();
+  for (const raw of options.allowedAudiences ?? []) {
+    const safe = normalizeHttpsOrigin(raw, "allowedAudiences[]");
+    if (!seenAudiences.has(safe)) {
+      seenAudiences.add(safe);
+      allowedAudiences.push(safe);
+    }
+  }
   const allowedAudienceSet = new Set(allowedAudiences);
   const getKey = options.rateLimitKey ?? defaultRateLimitKey;
 
@@ -738,8 +745,15 @@ export function createQuestEvidenceHandler(options: QuestEvidenceHandlerOptions 
       return evidenceJsonResponse({ error: "invalid_request" }, 400);
     }
 
-    const rawAud = typeof parsed.aud === "string" ? isSafeHttpsAudience(parsed.aud) : null;
-    if (!rawAud || (allowedAudienceSet.size > 0 && !allowedAudienceSet.has(rawAud))) {
+    let rawAud: string | null = null;
+    if (typeof parsed.aud === "string") {
+      try {
+        rawAud = normalizeHttpsOrigin(parsed.aud, "aud");
+      } catch {
+        rawAud = null;
+      }
+    }
+    if (!rawAud || allowedAudienceSet.size === 0 || !allowedAudienceSet.has(rawAud)) {
       return evidenceJsonResponse({ error: "invalid_audience" }, 400);
     }
 

@@ -35,6 +35,13 @@
   "bundle": {
     "active": true,
     "targets": ["appimage", "deb"],
+    "linux": {
+      "deb": {
+        "provides": ["resourzeus"],
+        "conflicts": ["resourzeus"],
+        "replaces": ["resourzeus"]
+      }
+    },
     "publisher": "Colorado Startups",
     "copyright": "Copyright 2026 Colorado Startups (Apache-2.0)",
     "category": "DeveloperTool",

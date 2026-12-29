@@ -1,5 +1,12 @@
 // Cloudflare Worker serving /mcp over Streamable HTTP and deferring static pages to ASSETS CDN.
-import { handlePublicMcpHttp, type AtlasAssetReport, type DirectoryAssetBundle } from "./mcp.ts";
+import { createRateLimiter } from "@colorado-startups/character-kit/worker";
+import {
+  DEFAULT_MCP_RATE_LIMIT,
+  handlePublicMcpHttp,
+  type AtlasAssetReport,
+  type DirectoryAssetBundle,
+  type PublicMcpOptions,
+} from "./mcp.ts";
 
 export interface AssetsFetcher {
   fetch: (input: Request | string | URL) => Promise<Response>;
@@ -32,32 +39,43 @@ async function fetchJsonAsset<T>(env: WorkerEnv, origin: string, assetPath: stri
   return (await response.json()) as T;
 }
 
-export default {
-  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+export function createWorkerFetch(options: PublicMcpOptions = {}) {
+  const rateLimiter = options.rateLimiter === undefined ? createRateLimiter(DEFAULT_MCP_RATE_LIMIT) : options.rateLimiter;
+  const mcpOptions: PublicMcpOptions = { ...options, rateLimiter };
+
+  return async function fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/favicon.ico" && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(null, { status: 204 });
     }
     if (url.pathname === "/mcp" || url.pathname === "/mcp/") {
-      return handlePublicMcpHttp(request, {
-        getResources: () => fetchJsonAsset<DirectoryAssetBundle>(env, url.origin, "/resources.json"),
-        getAtlas: async () => {
-          try {
-            return await fetchJsonAsset<AtlasAssetReport>(env, url.origin, "/atlas.json");
-          } catch {
-            return null;
-          }
+      return handlePublicMcpHttp(
+        request,
+        {
+          getResources: () => fetchJsonAsset<DirectoryAssetBundle>(env, url.origin, "/resources.json"),
+          getAtlas: async () => {
+            try {
+              return await fetchJsonAsset<AtlasAssetReport>(env, url.origin, "/atlas.json");
+            } catch {
+              return null;
+            }
+          },
+          getAiMarkdown: async () => {
+            const response = await env.ASSETS.fetch(new URL("/resources-ai.md", url.origin));
+            return response.ok ? await response.text() : "";
+          },
         },
-        getAiMarkdown: async () => {
-          const response = await env.ASSETS.fetch(new URL("/resources-ai.md", url.origin));
-          return response.ok ? await response.text() : "";
-        },
-      });
+        mcpOptions,
+      );
     }
 
     const assetResponse = await env.ASSETS.fetch(request);
     return withSecurityHeaders(assetResponse);
-  },
+  };
+}
+
+export default {
+  fetch: createWorkerFetch(),
 
   async scheduled(_controller: unknown, env: WorkerEnv): Promise<void> {
     // 1-subrequest weekly heartbeat checking that static bundle assets remain readable.

@@ -1,7 +1,38 @@
 // Stateless Streamable HTTP MCP handler (protocol versions via @colorado-startups/character-kit/worker).
 // Exposes 6 read-only tools plus founder_path alias and MCP resources from compiled directory data.
 
-import { DUAL_SPEC_PROTOCOL_VERSIONS, LATEST_PROTOCOL_VERSION } from "@colorado-startups/character-kit/worker";
+import {
+  createRateLimiter,
+  DEFAULT_MAX_BODY_BYTES,
+  DUAL_SPEC_PROTOCOL_VERSIONS,
+  LATEST_PROTOCOL_VERSION,
+  readBoundedBody,
+} from "@colorado-startups/character-kit/worker";
+
+export const DEFAULT_MCP_MAX_BODY_BYTES = DEFAULT_MAX_BODY_BYTES;
+export const DEFAULT_MCP_RATE_LIMIT = { maxRequests: 120, windowMs: 60_000, maxKeys: 2048 } as const;
+
+export interface PublicMcpRateLimiter {
+  check: (rawKey: string, now?: number) => {
+    allowed: boolean;
+    remaining: number;
+    resetMs: number;
+    retryAfterSec: number;
+  };
+}
+
+export interface PublicMcpOptions {
+  maxBodyBytes?: number;
+  rateLimiter?: PublicMcpRateLimiter | null;
+  rateLimitKey?: (request: Request) => string;
+}
+
+function defaultRateLimitKey(request: Request): string {
+  // Trust edge-set cf-connecting-ip; ignore client-controlled x-forwarded-for.
+  return request.headers.get("cf-connecting-ip")?.trim() || "direct";
+}
+
+const DEFAULT_RATE_LIMITER = createRateLimiter(DEFAULT_MCP_RATE_LIMIT);
 
 export interface DirectoryAssetRecord {
   id: string;
@@ -293,9 +324,16 @@ function toolReply(id: unknown, payload: unknown, isError: boolean, protocolVers
   );
 }
 
-export async function handlePublicMcpHttp(request: Request, loader: McpAssetLoader): Promise<Response> {
+export async function handlePublicMcpHttp(
+  request: Request,
+  loader: McpAssetLoader,
+  options: PublicMcpOptions = {},
+): Promise<Response> {
   const headerVersion = request.headers.get("mcp-protocol-version");
   const protocolVersion = negotiateVersion(headerVersion);
+  const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MCP_MAX_BODY_BYTES;
+  const limiter = options.rateLimiter === undefined ? DEFAULT_RATE_LIMITER : options.rateLimiter;
+  const getKey = options.rateLimitKey ?? defaultRateLimitKey;
 
   if (request.method === "OPTIONS") {
     return new Response(null, {
@@ -305,6 +343,29 @@ export async function handlePublicMcpHttp(request: Request, loader: McpAssetLoad
         ...mcpCorsHeaders(protocolVersion),
       },
     });
+  }
+
+  if (limiter && (request.method === "POST" || request.method === "DELETE")) {
+    const rate = limiter.check(getKey(request));
+    if (!rate.allowed) {
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32000, message: "Rate limit exceeded" },
+          retry_after_seconds: rate.retryAfterSec,
+        }),
+        {
+          status: 429,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "mcp-method": "http/rate_limited",
+            "retry-after": String(rate.retryAfterSec),
+            ...mcpCorsHeaders(protocolVersion),
+          },
+        },
+      );
+    }
   }
 
   if (request.method === "DELETE") {
@@ -347,9 +408,26 @@ export async function handlePublicMcpHttp(request: Request, loader: McpAssetLoad
     return mcpJson({ error: "Method not allowed" }, 405, protocolVersion, "http/error");
   }
 
+  const bodyRead = await readBoundedBody(request, maxBodyBytes);
+  if (!bodyRead.ok) {
+    const status = bodyRead.status;
+    const message =
+      status === 413
+        ? "Payload too large"
+        : bodyRead.error === "invalid_content_length"
+          ? "Invalid Content-Length header"
+          : "Invalid request body";
+    return mcpJson(
+      { jsonrpc: "2.0", id: null, error: { code: -32600, message } },
+      status,
+      protocolVersion,
+      status === 413 ? "http/payload_too_large" : "parse/error",
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
-    const raw = (await request.json()) as unknown;
+    const raw = JSON.parse(bodyRead.text) as unknown;
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return mcpJson(
         { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } },

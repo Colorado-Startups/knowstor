@@ -14,7 +14,7 @@ import {
   privateKeys,
 } from "../packages/core/safety.ts";
 import { serializeResourceYaml } from "../packages/core/yaml.ts";
-import worker, { type WorkerEnv } from "../worker/src/index.ts";
+import { createWorkerFetch, type WorkerEnv } from "../worker/src/index.ts";
 import type { DirectoryAssetBundle, DirectoryAssetRecord } from "../worker/src/mcp.ts";
 import {
   buildPoisonEmailLine,
@@ -582,7 +582,8 @@ export async function runFixtureEval(options: { prompts?: readonly EvalPrompt[];
       }
       const env = createStaticEnv(pubDir);
       const endpoint = "https://eval.example/mcp";
-      const send = (req: Request) => worker.fetch(req, env);
+      const fetchHandler = createWorkerFetch();
+      const send = (req: Request) => fetchHandler(req, env);
 
       const bundleJson = JSON.parse(fs.readFileSync(path.join(pubDir, "resources.json"), "utf8")) as DirectoryAssetBundle;
       const activeById = new Map<string, DirectoryAssetRecord>(

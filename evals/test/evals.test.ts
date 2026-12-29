@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildDirectory } from "../../packages/core/bundle.ts";
 import { main as cliMain } from "../../packages/core/cli.ts";
-import worker, { type WorkerEnv } from "../../worker/src/index.ts";
+import { createWorkerFetch, type WorkerEnv } from "../../worker/src/index.ts";
 import { buildLiveDryRunPlan, runFixtureEval, runLiveEval } from "../harness.ts";
 import { EVAL_PROMPTS, validatePromptSuite } from "../prompts.ts";
 import { main as evalMain } from "../run.ts";
@@ -70,10 +70,11 @@ describe("evals/ 80-prompt /mcp retrieval and zero-leak harness", () => {
       };
 
       let sawManualRedirect = false;
+      const liveFetchHandler = createWorkerFetch();
       const cleanFetch = (async (input: string | URL | Request, init?: RequestInit) => {
         if (init?.redirect === "manual") sawManualRedirect = true;
         const req = input instanceof Request ? input : new Request(String(input));
-        return worker.fetch(req, env);
+        return liveFetchHandler(req, env);
       }) as typeof fetch;
 
       const cleanReport = await runLiveEval("https://resourzeus.coloradostartups.org/mcp", { fetchImpl: cleanFetch });
@@ -81,6 +82,7 @@ describe("evals/ 80-prompt /mcp retrieval and zero-leak harness", () => {
       assert.equal(cleanReport.leaks, 0);
       assert.equal(sawManualRedirect, true);
 
+      const leakyFetchHandler = createWorkerFetch();
       const leakyFetch = (async (input: string | URL | Request) => {
         const req = input instanceof Request ? input : new Request(String(input));
         const cloned = req.clone();
@@ -95,7 +97,7 @@ describe("evals/ 80-prompt /mcp retrieval and zero-leak harness", () => {
             { status: 200, headers: { "content-type": "application/json" } },
           );
         }
-        return worker.fetch(req, env);
+        return leakyFetchHandler(req, env);
       }) as typeof fetch;
 
       const leakyReport = await runLiveEval("https://resourzeus.coloradostartups.org/mcp", { fetchImpl: leakyFetch });

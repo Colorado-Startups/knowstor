@@ -334,9 +334,26 @@ mod tests {
     fn client_manifest_summary_loads_generated_registry_manifest() {
         let summary = client_manifest_summary("Demo Directory".to_string());
         let clients = summary["clients"].as_array().expect("clients array");
-        assert!(clients.len() >= 8);
-        assert!(clients.iter().any(|c| c == "claude"));
-        assert!(clients.iter().any(|c| c == "antigravity"));
+        assert!(clients.len() >= 19, "expected >= 19 clients, got {}", clients.len());
+        for expected in [
+            "hermes",
+            "openclaw",
+            "openhands",
+            "jan",
+            "anythingllm",
+            "openai",
+            "grok",
+            "cursor",
+            "windsurf",
+            "lmstudio",
+            "claude",
+            "antigravity",
+        ] {
+            assert!(
+                clients.iter().any(|c| c == expected),
+                "missing expected registry client {expected}"
+            );
+        }
         assert_eq!(summary["skill_path"].as_str(), Some(".agents/skills/resourzeus/SKILL.md"));
     }
 

@@ -12,7 +12,7 @@ import {
   type AiClientEntry,
 } from "@colorado-startups/character-kit/registry";
 
-const EXTRA_FORBIDDEN_TERMS = ["gpt", "bard", "ai studio", "ai-studio", "xai", "meta ai", "meta-ai"] as const;
+const EXTRA_FORBIDDEN_TERMS = ["bard", "ai studio", "ai-studio", "meta ai", "meta-ai"] as const;
 const LEGACY_CLIENT_ALIASES: Record<string, string> = {
   "copilot-m365": "m365-copilot",
 };
@@ -20,13 +20,7 @@ const PORTAL_BUNDLE_DIR = "copilot-m365";
 const RECIPE_PLACEHOLDER_URL = "https://resourzeus-url-placeholder.invalid/mcp";
 
 function isApprovedRegistryClient(client: AiClientEntry): boolean {
-  return (
-    isAllowedAiClient(client.id) &&
-    client.configFormat !== "toml" &&
-    client.remoteConfigKind !== "windsurfServerUrl" &&
-    client.id !== "cursor" &&
-    client.id !== "lmstudio"
-  );
+  return isAllowedAiClient(client.id);
 }
 
 interface BundleTarget {
@@ -42,7 +36,10 @@ const BUNDLE_TARGETS: readonly BundleTarget[] = APPROVED_REGISTRY_CLIENTS.flatMa
   if (codeAlias) {
     targets.push({ id: codeAlias, entry, variant: "code-mcp" });
   }
-  const cliAlias = entry.aliases.find((alias) => entry.configPath.includes(`/.${alias}/`));
+  const cliAlias =
+    entry.configFormat === "json"
+      ? entry.aliases.find((alias) => entry.configPath.includes(`/.${alias}/`))
+      : undefined;
   if (cliAlias) {
     targets.push({ id: `${cliAlias}-cli`, entry, variant: "cli-httpurl" });
   }
@@ -207,7 +204,7 @@ export function renderClientEntries(options: BundleGenerationOptions): ZipEntryI
       continue;
     }
 
-    if (entry.configFormat === "portal") {
+    if (entry.id === "m365-copilot") {
       entries.push({
         path: `clients/${PORTAL_BUNDLE_DIR}/declarative-agent.json`,
         content: JSON.stringify(
@@ -256,7 +253,14 @@ export function renderClientEntries(options: BundleGenerationOptions): ZipEntryI
     const remoteConfig = hasQueryOrCliChars
       ? recipe.remoteConfig.replaceAll(RECIPE_PLACEHOLDER_URL, () => cleanUrl)
       : recipe.remoteConfig;
-    const fileName = recipe.configPath.split("/").pop() || "mcp.json";
+    const rawFileName = recipe.configPath.split("/").pop() || "";
+    const fileName =
+      entry.configFormat === "portal" ||
+      rawFileName === "." ||
+      rawFileName === ".." ||
+      !/^[A-Za-z0-9._-]+$/.test(rawFileName)
+        ? "connector.json"
+        : rawFileName;
     entries.push({
       path: `clients/${entry.id}/${fileName}`,
       content: `${remoteConfig}\n`,

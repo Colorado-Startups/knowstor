@@ -14,7 +14,7 @@ function hostOf(value: string): string {
 export async function probeUrl(
   item: { id: string; url: string },
   timeoutMs = 9000,
-  userAgent = "Resourzeus link health check",
+  userAgent = "Knowstor link health check",
 ): Promise<LinkProbeResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

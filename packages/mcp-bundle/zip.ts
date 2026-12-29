@@ -272,7 +272,7 @@ export function renderClientEntries(options: BundleGenerationOptions): ZipEntryI
       `description: Query the ${options.directoryName} exhaustive resource directory over MCP.`,
       "---",
       "",
-      `# ${options.directoryName} (Resourzeus MCP)`,
+      `# ${options.directoryName} (Knowstor MCP)`,
       "",
       `Connect your approved AI assistant (${approvedNames}) to ${cleanUrl}.`,
       "",

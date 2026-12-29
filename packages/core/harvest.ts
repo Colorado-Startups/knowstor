@@ -214,7 +214,7 @@ export async function runHarvest(options: {
   const discoveryTarget = defaultDiscoveryTarget(options.root);
   for (const source of sources.slice(0, limit)) {
     try {
-      const { html, finalUrl } = await fetchPage(source.url, options.userAgent ?? "Resourzeus weekly discovery");
+      const { html, finalUrl } = await fetchPage(source.url, options.userAgent ?? "Knowstor weekly discovery");
       if (!html) continue;
       const seen = new Set<string>();
       const found: Array<{ text: string; url: string }> = [];

@@ -329,7 +329,7 @@ export async function handlePublicMcpHttp(request: Request, loader: McpAssetLoad
     const bundle = await loader.getResources();
     return mcpJson(
       {
-        name: bundle.name ?? "Resourzeus Directory MCP",
+        name: bundle.name ?? "Knowstor Directory MCP",
         transport: "streamable-http",
         stateless: true,
         protocolVersion,
@@ -394,8 +394,8 @@ export async function handlePublicMcpHttp(request: Request, loader: McpAssetLoad
           capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
           serverInfo: {
             name: "resourzeus",
-            version: "1.0.1",
-            description: bundle.attribution ?? "Resourzeus is an AI-powered Hero Agent built with Colorado Startups.",
+            version: "1.0.2",
+            description: bundle.attribution ?? "Knowstor is an AI-powered Hero Agent built with Colorado Startups.",
           },
         },
       },
@@ -420,8 +420,8 @@ export async function handlePublicMcpHttp(request: Request, loader: McpAssetLoad
           _meta: {
             "io.modelcontextprotocol/serverInfo": {
               name: "resourzeus",
-              version: "1.0.1",
-              description: bundle.attribution ?? "Resourzeus is an AI-powered Hero Agent built with Colorado Startups.",
+              version: "1.0.2",
+              description: bundle.attribution ?? "Knowstor is an AI-powered Hero Agent built with Colorado Startups.",
             },
           },
         },

@@ -1,7 +1,7 @@
 {
   "name": "resourzeus",
-  "version": "1.0.1",
-  "description": "Resourzeus: topic-agnostic exhaustive resource directory engine, Atlas Mastery HUD, Cloudflare Static Assets + /mcp, and free Linux desktop app.",
+  "version": "1.0.2",
+  "description": "Knowstor: topic-agnostic AI-searchable guides and exhaustive resource directory engine, Atlas Mastery HUD, Cloudflare Static Assets + /mcp, and free Linux desktop app.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {

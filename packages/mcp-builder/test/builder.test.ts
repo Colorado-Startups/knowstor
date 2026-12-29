@@ -161,7 +161,7 @@ describe("packages/mcp-builder", () => {
           jsonrpc: "2.0",
           id: 6,
           method: "tools/call",
-          params: { name: "sync_mcp_clients", arguments: { clients: ["Cursor"] } },
+          params: { name: "sync_mcp_clients", arguments: { clients: ["DeepSeek"] } },
         },
         tmp,
       );

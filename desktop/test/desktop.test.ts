@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { AI_CLIENTS } from "@colorado-startups/character-kit/registry";
 import { STARTER_PACK_IDS } from "../../packages/core/types.ts";
 import { renderApprovedClientsManifest } from "../../packages/mcp-bundle/zip.ts";
 
@@ -32,25 +33,30 @@ describe("desktop/src OSS app UI", () => {
     }
   });
 
-  it("loads approved client labels from generated manifest", async () => {
-    const manifestPath = path.join(SRC_DIR, "approved-clients.json");
-    const createdTemp = !fs.existsSync(manifestPath);
-    if (createdTemp) {
-      fs.writeFileSync(manifestPath, `${JSON.stringify(renderApprovedClientsManifest(), null, 2)}\n`, "utf8");
-    }
-    try {
-      const voyageUrl = pathToFileURL(path.join(SRC_DIR, "voyage.js")).href;
-      const { loadApprovedClientLabels } = (await import(voyageUrl)) as {
-        loadApprovedClientLabels: () => Promise<string[]>;
-      };
-      const labels = await loadApprovedClientLabels();
-      assert.ok(labels.length >= 8);
-      assert.ok(labels.some((label) => /Claude/i.test(label)));
-      assert.ok(labels.some((label) => /Antigravity/i.test(label)));
-    } finally {
-      if (createdTemp) {
-        fs.rmSync(manifestPath, { force: true });
-      }
+  it("loads approved client labels directly from Character Kit registry", async () => {
+    const manifest = renderApprovedClientsManifest();
+    assert.equal(manifest.clients.length, AI_CLIENTS.length);
+    const voyageUrl = pathToFileURL(path.join(SRC_DIR, "voyage.js")).href;
+    const { loadApprovedClientLabels } = (await import(voyageUrl)) as {
+      loadApprovedClientLabels: () => Promise<string[]>;
+    };
+    const labels = await loadApprovedClientLabels();
+    assert.equal(labels.length, AI_CLIENTS.length);
+    for (const pattern of [
+      /Hermes/i,
+      /OpenClaw/i,
+      /OpenHands/i,
+      /Jan/i,
+      /AnythingLLM/i,
+      /ChatGPT/i,
+      /Grok/i,
+      /Cursor/i,
+      /Windsurf/i,
+      /LM Studio/i,
+      /Claude/i,
+      /Antigravity/i,
+    ]) {
+      assert.ok(labels.some((label) => pattern.test(label)), `missing label matching ${pattern}`);
     }
   });
 

@@ -9,9 +9,12 @@ async function loadApprovedClientsManifest() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   }
-  const fs = await import("node:fs");
-  const url = new URL("./approved-clients.json", import.meta.url);
-  return JSON.parse(fs.readFileSync(url, "utf8"));
+  const { AI_CLIENTS, isAllowedAiClient } = await import("@colorado-startups/character-kit/registry");
+  return {
+    schema: "resourzeus.approved-clients/v1",
+    skill_path: ".agents/skills/resourzeus/SKILL.md",
+    clients: AI_CLIENTS.filter((c) => isAllowedAiClient(c.id)).map((c) => ({ id: c.id, name: c.name })),
+  };
 }
 
 export async function loadApprovedClientLabels() {

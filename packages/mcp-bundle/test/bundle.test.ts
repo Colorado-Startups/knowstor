@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { inflateRawSync } from "node:zlib";
+import { AI_CLIENTS } from "@colorado-startups/character-kit/registry";
 import { APPROVED_AI_CLIENTS, assertApprovedClient, buildAiClientZip, buildStoredZip, renderClientEntries } from "../zip.ts";
 
 function unzipEntries(bytes: Uint8Array): Map<string, string> {
@@ -49,6 +50,29 @@ describe("packages/mcp-bundle", () => {
     assert.equal(parsedM365.runtimes[0]?.type, "RemoteMCPServer");
     assert.equal(parsedM365.runtimes[0]?.auth?.type, "None");
     assert.ok(entries.some((e) => e.path === "clients/antigravity/mcp_config.json"));
+    const openhands = entries.find((e) => e.path === "clients/openhands/connector.json");
+    assert.ok(openhands);
+    assert.equal(
+      JSON.parse(String(openhands.content)).mcpServers["resourzeus-demo"].url,
+      "https://resourzeus-demo.coloradostartups.workers.dev/mcp",
+    );
+    for (const expectedId of [
+      "hermes",
+      "openclaw",
+      "openhands",
+      "jan",
+      "anythingllm",
+      "openai",
+      "grok",
+      "cursor",
+      "windsurf",
+      "lmstudio",
+      "claude",
+      "antigravity",
+    ]) {
+      assert.ok(APPROVED_AI_CLIENTS.includes(expectedId), `missing registry client: ${expectedId}`);
+    }
+    assert.ok(APPROVED_AI_CLIENTS.length >= AI_CLIENTS.length);
 
     const claudeCode = entries.find((e) => e.path === "clients/claude-code/.mcp.json");
     assert.ok(claudeCode);
@@ -89,7 +113,7 @@ describe("packages/mcp-bundle", () => {
   });
 
   it("rejects every disallowed AI client and provider", () => {
-    const blocked = ["Bard", "AI Studio", "Meta AI"];
+    const blocked = ["DeepSeek", "Qwen", "Bard", "AI Studio", "Meta AI"];
     for (const candidate of blocked) {
       assert.throws(() => assertApprovedClient(candidate), /disallowed|Unknown/);
       assert.throws(

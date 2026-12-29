@@ -319,6 +319,12 @@ describe("worker/src/mcp & index", () => {
       assert.equal(legacyWeb.headers.get("deprecation"), "true");
       assert.match(legacyWeb.headers.get("link") ?? "", /rel="successor-version"/);
 
+      // Leading double slash and trailing-slash publicOrigin stay pinned to normalized origin.
+      const slashFetch = createWorkerFetch({ publicOrigin: `${DEFAULT_PUBLIC_ORIGIN}/` });
+      const evilPathRes = await slashFetch(new Request("https://resourzeus.coloradostartups.org//evil.example/path"), env);
+      assert.equal(evilPathRes.status, 301);
+      assert.equal(evilPathRes.headers.get("location"), `${DEFAULT_PUBLIC_ORIGIN}/evil.example/path`);
+
       const legacyMcp = await worker.fetch(
         new Request("https://resourzeus.coloradostartups.org/mcp", {
           method: "POST",

@@ -23,6 +23,7 @@ import {
 } from "./mcp.ts";
 import {
   createQuestEvidenceHandler,
+  normalizeHttpsOrigin,
   QUEST_EVIDENCE_PATH,
   type QuestEvidenceHandlerOptions,
 } from "./quest-evidence.ts";
@@ -82,7 +83,7 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
         : createRateLimiter(DEFAULT_MCP_RATE_LIMIT)
       : options.agentCardRateLimiter;
   const getKey = options.rateLimitKey ?? defaultRateLimitKey;
-  const publicOrigin = options.publicOrigin ?? DEFAULT_PUBLIC_ORIGIN;
+  const publicOrigin = normalizeHttpsOrigin(options.publicOrigin ?? DEFAULT_PUBLIC_ORIGIN, "publicOrigin");
   const mcpOptions: PublicMcpOptions = { ...options, rateLimiter, rateLimitKey: getKey };
 
   const agentCardHandler = createKnowstorAgentCardHandler({
@@ -111,7 +112,8 @@ export function createWorkerFetch(options: WorkerFetchOptions = {}) {
     const isLegacyHost = url.hostname.toLowerCase() === LEGACY_HOST;
 
     if (isLegacyHost && url.pathname !== "/mcp" && url.pathname !== "/mcp/") {
-      const target = `${publicOrigin}${url.pathname}${url.search}`;
+      const safePath = url.pathname.replace(/^\/+/, "/");
+      const target = `${publicOrigin}${safePath}${url.search}`;
       return applySecurityHeaders(
         new Response(null, {
           status: 301,

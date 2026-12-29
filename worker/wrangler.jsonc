@@ -13,7 +13,7 @@
   "assets": {
     "directory": "../dist/public",
     "binding": "ASSETS",
-    "run_worker_first": ["/mcp", "/mcp/", "/favicon.ico"]
+    "run_worker_first": ["/mcp", "/mcp/", "/.well-known/agent-card.json", "/embed/contract.json", "/favicon.ico"]
   },
   "triggers": {
     "crons": ["0 7 * * SUN"]
@@ -31,7 +31,7 @@
       "assets": {
         "directory": "../dist/public",
         "binding": "ASSETS",
-        "run_worker_first": ["/mcp", "/mcp/", "/favicon.ico"]
+        "run_worker_first": ["/mcp", "/mcp/", "/.well-known/agent-card.json", "/embed/contract.json", "/favicon.ico"]
       },
       "triggers": {
         "crons": ["0 7 * * SUN"]

@@ -1,12 +1,30 @@
-// Cloudflare Worker serving /mcp over Streamable HTTP and deferring static pages to ASSETS CDN.
-import { createRateLimiter } from "@colorado-startups/character-kit/worker";
+// Cloudflare Worker serving /mcp, /.well-known/agent-card.json, /embed/contract.json,
+// and /embed/quest-evidence, deferring static pages to ASSETS CDN.
+import {
+  AGENT_CARD_PATH,
+  applySecurityHeaders,
+  createRateLimiter,
+} from "@colorado-startups/character-kit/worker";
+import {
+  createEmbedContractHandler,
+  createResourzeusAgentCardHandler,
+  DEFAULT_PUBLIC_ORIGIN,
+  EMBED_CONTRACT_PATH,
+} from "./contracts.ts";
 import {
   DEFAULT_MCP_RATE_LIMIT,
+  defaultRateLimitKey,
   handlePublicMcpHttp,
   type AtlasAssetReport,
   type DirectoryAssetBundle,
   type PublicMcpOptions,
+  type PublicMcpRateLimiter,
 } from "./mcp.ts";
+import {
+  createQuestEvidenceHandler,
+  QUEST_EVIDENCE_PATH,
+  type QuestEvidenceHandlerOptions,
+} from "./quest-evidence.ts";
 
 export interface AssetsFetcher {
   fetch: (input: Request | string | URL) => Promise<Response>;
@@ -16,20 +34,15 @@ export interface WorkerEnv {
   ASSETS: AssetsFetcher;
 }
 
+export interface WorkerFetchOptions extends PublicMcpOptions {
+  publicOrigin?: string;
+  allowedParents?: readonly string[];
+  agentCardRateLimiter?: PublicMcpRateLimiter | null;
+  questEvidence?: QuestEvidenceHandlerOptions;
+}
+
 const STRICT_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
-
-function withSecurityHeaders(response: Response): Response {
-  const headers = new Headers(response.headers);
-  if (!headers.has("content-security-policy")) headers.set("content-security-policy", STRICT_CSP);
-  if (!headers.has("x-content-type-options")) headers.set("x-content-type-options", "nosniff");
-  if (!headers.has("referrer-policy")) headers.set("referrer-policy", "no-referrer");
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-}
 
 async function fetchJsonAsset<T>(env: WorkerEnv, origin: string, assetPath: string): Promise<T> {
   const response = await env.ASSETS.fetch(new URL(assetPath, origin));
@@ -39,27 +52,74 @@ async function fetchJsonAsset<T>(env: WorkerEnv, origin: string, assetPath: stri
   return (await response.json()) as T;
 }
 
-export function createWorkerFetch(options: PublicMcpOptions = {}) {
+async function fetchJsonAssetSafe<T>(env: WorkerEnv, origin: string, assetPath: string): Promise<T | null> {
+  try {
+    return await fetchJsonAsset<T>(env, origin, assetPath);
+  } catch {
+    return null;
+  }
+}
+
+export function createWorkerFetch(options: WorkerFetchOptions = {}) {
   const rateLimiter = options.rateLimiter === undefined ? createRateLimiter(DEFAULT_MCP_RATE_LIMIT) : options.rateLimiter;
-  const mcpOptions: PublicMcpOptions = { ...options, rateLimiter };
+  const agentCardRateLimiter =
+    options.agentCardRateLimiter === undefined
+      ? options.rateLimiter === null
+        ? null
+        : createRateLimiter(DEFAULT_MCP_RATE_LIMIT)
+      : options.agentCardRateLimiter;
+  const getKey = options.rateLimitKey ?? defaultRateLimitKey;
+  const publicOrigin = options.publicOrigin ?? DEFAULT_PUBLIC_ORIGIN;
+  const mcpOptions: PublicMcpOptions = { ...options, rateLimiter, rateLimitKey: getKey };
+
+  const agentCardHandler = createResourzeusAgentCardHandler({
+    publicOrigin,
+    checkRateLimit: agentCardRateLimiter ? (req) => !agentCardRateLimiter.check(getKey(req)).allowed : undefined,
+  });
+
+  const embedContractHandler = createEmbedContractHandler({
+    publicOrigin,
+    allowedParents: options.allowedParents,
+    checkRateLimit: rateLimiter ? (req) => !rateLimiter.check(getKey(req)).allowed : undefined,
+  });
+
+  const questEvidenceHandler = createQuestEvidenceHandler({
+    allowedAudiences: options.allowedParents,
+    ...options.questEvidence,
+    rateLimiter:
+      options.questEvidence?.rateLimiter !== undefined ? options.questEvidence.rateLimiter : rateLimiter,
+    rateLimitKey: options.questEvidence?.rateLimitKey ?? getKey,
+  });
 
   return async function fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
+    const normalizedPath = url.pathname.replace(/\/+$/, "") || "/";
+
     if (url.pathname === "/favicon.ico" && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(null, { status: 204 });
+    }
+    if (normalizedPath === AGENT_CARD_PATH) {
+      const cardResponse = await agentCardHandler(request);
+      if (cardResponse) return cardResponse;
+    }
+    if (normalizedPath === EMBED_CONTRACT_PATH) {
+      const contractResponse = await embedContractHandler(request, () =>
+        fetchJsonAssetSafe<DirectoryAssetBundle>(env, url.origin, "/resources.json"),
+      );
+      if (contractResponse) return contractResponse;
+    }
+    if (normalizedPath === QUEST_EVIDENCE_PATH) {
+      const evidenceResponse = await questEvidenceHandler(request, () =>
+        fetchJsonAssetSafe<DirectoryAssetBundle>(env, url.origin, "/resources.json"),
+      );
+      if (evidenceResponse) return evidenceResponse;
     }
     if (url.pathname === "/mcp" || url.pathname === "/mcp/") {
       return handlePublicMcpHttp(
         request,
         {
           getResources: () => fetchJsonAsset<DirectoryAssetBundle>(env, url.origin, "/resources.json"),
-          getAtlas: async () => {
-            try {
-              return await fetchJsonAsset<AtlasAssetReport>(env, url.origin, "/atlas.json");
-            } catch {
-              return null;
-            }
-          },
+          getAtlas: () => fetchJsonAssetSafe<AtlasAssetReport>(env, url.origin, "/atlas.json"),
           getAiMarkdown: async () => {
             const response = await env.ASSETS.fetch(new URL("/resources-ai.md", url.origin));
             return response.ok ? await response.text() : "";
@@ -70,7 +130,7 @@ export function createWorkerFetch(options: PublicMcpOptions = {}) {
     }
 
     const assetResponse = await env.ASSETS.fetch(request);
-    return withSecurityHeaders(assetResponse);
+    return applySecurityHeaders(assetResponse, { csp: STRICT_CSP, cacheControl: false });
   };
 }
 

@@ -99,7 +99,7 @@ describe("packages/mcp-builder", () => {
       assert.equal(discPayload.resultType, "complete");
       assert.equal(discPayload.cacheScope, "private");
       assert.ok(discPayload.supportedVersions.includes("2026-07-28"));
-      assert.equal(discPayload._meta["io.modelcontextprotocol/serverInfo"]?.name, "resourzeus-builder");
+      assert.equal(discPayload._meta["io.modelcontextprotocol/serverInfo"]?.name, "knowstor-builder");
 
       // Duplicate ID across stages is rejected without overwriting original YAML
       const dupProp = await handleBuilderRpc(
@@ -178,7 +178,7 @@ describe("packages/mcp-builder", () => {
         tmp,
       );
       assert.equal((goodSync?.result as { isError: boolean }).isError, false);
-      assert.ok(fs.existsSync(path.join(tmp, "dist", "resourzeus-mcp-clients.zip")));
+      assert.ok(fs.existsSync(path.join(tmp, "dist", "knowstor-mcp-clients.zip")));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

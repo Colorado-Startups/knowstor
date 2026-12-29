@@ -42,7 +42,7 @@ flowchart LR
 ```bash
 npm run eval                                         # 80-prompt $0 fixture benchmark + 32 poison checks
 npm run eval:dry-run                                 # Zero-network live dry-run plan validation
-node evals/run.ts --live --url https://resourzeus.coloradostartups.org/mcp --check
+node evals/run.ts --live --url https://knowstor.coloradostartups.org/mcp --check
 node evals/run.ts --json                             # Machine-readable JSON report
 ```
 

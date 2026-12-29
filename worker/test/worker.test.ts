@@ -117,7 +117,7 @@ describe("worker/src/mcp & index", () => {
       assert.equal(discBody.result.cacheScope, "public");
       assert.equal(discBody.result.ttlMs, 300_000);
       assert.ok(discBody.result.supportedVersions.includes("2026-07-28"));
-      assert.equal(discBody.result._meta["io.modelcontextprotocol/serverInfo"]?.name, "resourzeus");
+      assert.equal(discBody.result._meta["io.modelcontextprotocol/serverInfo"]?.name, "knowstor");
 
       // Check guided_path roadmap stage ordering (idea before support regardless of name order)
       const rootDemoRes = await worker.fetch(
@@ -311,6 +311,86 @@ describe("worker/src/mcp & index", () => {
       assert.equal(favSvg.status, 200);
       const favIco = await worker.fetch(new Request("https://demo.example/favicon.ico"), env);
       assert.equal(favIco.status, 204);
+
+      // Legacy resourzeus.coloradostartups.org host: 301 web redirect + direct /mcp with Deprecation header
+      const legacyWeb = await worker.fetch(new Request("https://resourzeus.coloradostartups.org/resources.json?v=1"), env);
+      assert.equal(legacyWeb.status, 301);
+      assert.equal(legacyWeb.headers.get("location"), `${DEFAULT_PUBLIC_ORIGIN}/resources.json?v=1`);
+      assert.equal(legacyWeb.headers.get("deprecation"), "true");
+      assert.match(legacyWeb.headers.get("link") ?? "", /rel="successor-version"/);
+
+      // Leading double slash and trailing-slash publicOrigin stay pinned to normalized origin.
+      const slashFetch = createWorkerFetch({ publicOrigin: `${DEFAULT_PUBLIC_ORIGIN}/` });
+      const evilPathRes = await slashFetch(new Request("https://resourzeus.coloradostartups.org//evil.example/path"), env);
+      assert.equal(evilPathRes.status, 301);
+      assert.equal(evilPathRes.headers.get("location"), `${DEFAULT_PUBLIC_ORIGIN}/evil.example/path`);
+
+      const legacyMcp = await worker.fetch(
+        new Request("https://resourzeus.coloradostartups.org/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 301, method: "ping" }),
+        }),
+        env,
+      );
+      assert.equal(legacyMcp.status, 200);
+      assert.equal(legacyMcp.headers.get("deprecation"), "true");
+      assert.equal(legacyMcp.headers.get("link"), `<${DEFAULT_PUBLIC_ORIGIN}/mcp>; rel="successor-version"`);
+
+      // Legacy host serves discovery and embed endpoints directly with CORS + Deprecation + Link (no 301 CORS break)
+      for (const directPath of ["/.well-known/agent-card.json", EMBED_CONTRACT_PATH]) {
+        const legacyGet = await worker.fetch(new Request(`https://resourzeus.coloradostartups.org${directPath}`), env);
+        assert.equal(legacyGet.status, 200, directPath);
+        assert.equal(legacyGet.headers.get("access-control-allow-origin"), "*", directPath);
+        assert.equal(legacyGet.headers.get("deprecation"), "true", directPath);
+        assert.equal(legacyGet.headers.get("link"), `<${DEFAULT_PUBLIC_ORIGIN}${directPath}>; rel="successor-version"`, directPath);
+
+        const legacyOpts = await worker.fetch(
+          new Request(`https://resourzeus.coloradostartups.org${directPath}`, { method: "OPTIONS" }),
+          env,
+        );
+        assert.equal(legacyOpts.status, 204, directPath);
+        assert.equal(legacyOpts.headers.get("access-control-allow-origin"), "*", directPath);
+        assert.equal(legacyOpts.headers.get("deprecation"), "true", directPath);
+        assert.equal(legacyOpts.headers.get("link"), `<${DEFAULT_PUBLIC_ORIGIN}${directPath}>; rel="successor-version"`, directPath);
+      }
+
+      const legacyQuestPost = await worker.fetch(
+        new Request(`https://resourzeus.coloradostartups.org${QUEST_EVIDENCE_PATH}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.91" },
+          body: JSON.stringify({ action: "directory_search", aud: "https://coloradostartups.org" }),
+        }),
+        env,
+      );
+      assert.equal(legacyQuestPost.status, 501);
+      assert.equal(legacyQuestPost.headers.get("access-control-allow-origin"), "*");
+      assert.equal(legacyQuestPost.headers.get("deprecation"), "true");
+      assert.equal(legacyQuestPost.headers.get("link"), `<${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}>; rel="successor-version"`);
+
+      const legacyQuestOpts = await worker.fetch(
+        new Request(`https://resourzeus.coloradostartups.org${QUEST_EVIDENCE_PATH}`, { method: "OPTIONS" }),
+        env,
+      );
+      assert.equal(legacyQuestOpts.status, 204);
+      assert.equal(legacyQuestOpts.headers.get("access-control-allow-origin"), "*");
+      assert.equal(legacyQuestOpts.headers.get("deprecation"), "true");
+      assert.equal(legacyQuestOpts.headers.get("link"), `<${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}>; rel="successor-version"`);
+
+      // Both knowstor:// and legacy resourzeus:// URIs remain readable
+      for (const uri of ["knowstor://resources.json", "resourzeus://resources.json"]) {
+        const resRead = await worker.fetch(
+          new Request(`${DEFAULT_PUBLIC_ORIGIN}/mcp`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: uri, method: "resources/read", params: { uri } }),
+          }),
+          env,
+        );
+        assert.equal(resRead.status, 200);
+        const resBody = (await resRead.json()) as { result?: { contents?: Array<{ uri: string }> } };
+        assert.equal(resBody.result?.contents?.[0]?.uri, uri);
+      }
 
       // Scheduled heartbeat makes exactly 1 ASSETS subrequest
       const before = getFetchCount();
@@ -633,7 +713,7 @@ describe("worker/src/mcp & index", () => {
         handoffTargets: string[];
       };
       assert.equal(card.schemaVersion, "a2a/1.0");
-      assert.equal(card.slug, "resourzeus");
+      assert.equal(card.slug, "knowstor");
       assert.equal(card.name, "Knowstor");
       assert.equal(card.role, "Keeper of Guides & Resources");
       assert.equal(card.mcpUrl, `${DEFAULT_PUBLIC_ORIGIN}/mcp`);
@@ -793,6 +873,7 @@ describe("worker/src/mcp & index", () => {
       for (const list of [wrangler.assets.run_worker_first, wrangler.env.production.assets.run_worker_first]) {
         assert.ok(list.includes("/.well-known/agent-card.json"));
         assert.ok(list.includes(EMBED_CONTRACT_PATH));
+        assert.ok(list.includes(QUEST_EVIDENCE_PATH));
         assert.ok(list.includes("/mcp"));
       }
     } finally {

@@ -1,4 +1,4 @@
-# Privacy Policy (`Colorado-Startups/resourzeus`)
+# Privacy Policy (`Colorado-Startups/knowstor`)
 
 Knowstor runs strictly inside the operator's own GitHub repository, Cloudflare account, and local desktop machine.
 

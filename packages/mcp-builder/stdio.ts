@@ -1,4 +1,4 @@
-// Line-delimited JSON-RPC stdio transport for Resourzeus local Builder MCP.
+// Line-delimited JSON-RPC stdio transport for Knowstor local Builder MCP.
 import readline from "node:readline";
 import path from "node:path";
 import { handleBuilderRpc } from "./core.ts";

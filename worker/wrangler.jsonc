@@ -1,5 +1,5 @@
 {
-  "name": "resourzeus-demo",
+  "name": "knowstor",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
@@ -13,15 +13,19 @@
   "assets": {
     "directory": "../dist/public",
     "binding": "ASSETS",
-    "run_worker_first": ["/mcp", "/mcp/", "/.well-known/agent-card.json", "/embed/contract.json", "/favicon.ico"]
+    "run_worker_first": ["/mcp", "/mcp/", "/.well-known/agent-card.json", "/embed/contract.json", "/embed/quest-evidence", "/favicon.ico"]
   },
   "triggers": {
     "crons": ["0 7 * * SUN"]
   },
   "env": {
     "production": {
-      "name": "resourzeus-demo",
+      "name": "knowstor",
       "routes": [
+        {
+          "pattern": "knowstor.coloradostartups.org",
+          "custom_domain": true
+        },
         {
           "pattern": "resourzeus.coloradostartups.org",
           "custom_domain": true
@@ -31,7 +35,7 @@
       "assets": {
         "directory": "../dist/public",
         "binding": "ASSETS",
-        "run_worker_first": ["/mcp", "/mcp/", "/.well-known/agent-card.json", "/embed/contract.json", "/favicon.ico"]
+        "run_worker_first": ["/mcp", "/mcp/", "/.well-known/agent-card.json", "/embed/contract.json", "/embed/quest-evidence", "/favicon.ico"]
       },
       "triggers": {
         "crons": ["0 7 * * SUN"]

@@ -1,4 +1,4 @@
-// Local Resourzeus Builder MCP handler (6 curation tools for desktop AI apps).
+// Local Knowstor Builder MCP handler (6 curation tools for desktop AI apps).
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -204,8 +204,8 @@ export async function handleBuilderRpc(
         protocolVersion: negotiated,
         capabilities: { tools: { listChanged: false } },
         serverInfo: {
-          name: "resourzeus-builder",
-          version: "1.0.2",
+          name: "knowstor-builder",
+          version: "2.0.0",
           description: "Knowstor local curation MCP server (Atlas gaps, harvest, freshness, client bundles).",
         },
       },
@@ -224,8 +224,8 @@ export async function handleBuilderRpc(
         capabilities: { tools: { listChanged: false } },
         _meta: {
           "io.modelcontextprotocol/serverInfo": {
-            name: "resourzeus-builder",
-            version: "1.0.2",
+            name: "knowstor-builder",
+            version: "2.0.0",
             description: "Knowstor local curation MCP server (Atlas gaps, harvest, freshness, client bundles).",
           },
         },
@@ -376,7 +376,7 @@ export async function handleBuilderRpc(
           summary: buildRes.summaryLines,
         });
       }
-      const stagePaths = ["data", "resourzeus.config.yaml", "taxonomy.json", "sources.yaml"].filter((p) =>
+      const stagePaths = ["data", "knowstor.config.yaml", "resourzeus.config.yaml", "taxonomy.json", "sources.yaml"].filter((p) =>
         fs.existsSync(path.join(root, p)),
       );
       execFileSync("git", ["checkout", "-b", branch], { cwd: root, stdio: "pipe" });
@@ -394,7 +394,7 @@ export async function handleBuilderRpc(
       const mcpUrl =
         typeof args.mcp_url === "string" && args.mcp_url.trim()
           ? args.mcp_url.trim()
-          : `${(config.public_url ?? "https://resourzeus.coloradostartups.org").replace(/\/+$/, "")}/mcp`;
+          : `${(config.public_url ?? "https://knowstor.coloradostartups.org").replace(/\/+$/, "")}/mcp`;
       const clients = Array.isArray(args.clients) ? args.clients.map(String) : [...APPROVED_AI_CLIENTS];
       const { entries, zipBytes } = buildAiClientZip({
         serverName: config.name.toLowerCase().replace(/[^a-z0-9-]+/g, "-"),
@@ -406,7 +406,7 @@ export async function handleBuilderRpc(
       if (typeof args.write_dir === "string" && args.write_dir.trim()) {
         const outDir = safeResolveWithin(root, args.write_dir.trim());
         fs.mkdirSync(outDir, { recursive: true });
-        const zipPath = path.join(outDir, "resourzeus-mcp-clients.zip");
+        const zipPath = path.join(outDir, "knowstor-mcp-clients.zip");
         fs.writeFileSync(zipPath, zipBytes);
         written.push(path.relative(root, zipPath));
       }

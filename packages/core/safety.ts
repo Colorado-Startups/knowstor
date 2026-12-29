@@ -316,7 +316,7 @@ export function runSafetySelfTest(log: (line: string) => void = console.log): nu
 
   let bad = 0;
   for (const [name, tree, want] of cases) {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "resourzeus-selftest-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "knowstor-selftest-"));
     try {
       for (const [rel, text] of Object.entries(tree)) {
         const dest = path.join(tmpDir, rel);

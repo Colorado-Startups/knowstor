@@ -1,6 +1,6 @@
 // Deterministic stored/deflated ZIP builder via @colorado-startups/character-kit/pack
 // and AI Desktop client configuration generator.
-// Derives client metadata from @colorado-startups/character-kit/registry while enforcing Resourzeus policy.
+// Derives client metadata from @colorado-startups/character-kit/registry while enforcing Knowstor policy.
 
 import { buildZip } from "@colorado-startups/character-kit/pack";
 import {
@@ -17,7 +17,7 @@ const LEGACY_CLIENT_ALIASES: Record<string, string> = {
   "copilot-m365": "m365-copilot",
 };
 const PORTAL_BUNDLE_DIR = "copilot-m365";
-const RECIPE_PLACEHOLDER_URL = "https://resourzeus-url-placeholder.invalid/mcp";
+const RECIPE_PLACEHOLDER_URL = "https://knowstor-url-placeholder.invalid/mcp";
 
 function isApprovedRegistryClient(client: AiClientEntry): boolean {
   return isAllowedAiClient(client.id);
@@ -117,8 +117,8 @@ export interface ApprovedClientsManifest {
 
 export function renderApprovedClientsManifest(): ApprovedClientsManifest {
   return {
-    schema: "resourzeus.approved-clients/v1",
-    skill_path: ".agents/skills/resourzeus/SKILL.md",
+    schema: "knowstor.approved-clients/v1",
+    skill_path: ".agents/skills/knowstor/SKILL.md",
     clients: APPROVED_REGISTRY_CLIENTS.map((client) => ({ id: client.id, name: client.name })),
   };
 }
@@ -130,7 +130,7 @@ function normalizeServerSlug(rawName: string): string {
       .replace(/[^a-z0-9-]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 64)
-      .replace(/-+$/, "") || "resourzeus"
+      .replace(/-+$/, "") || "knowstor"
   );
 }
 
@@ -269,7 +269,7 @@ export function renderClientEntries(options: BundleGenerationOptions): ZipEntryI
 
   const approvedNames = APPROVED_REGISTRY_CLIENTS.map((c) => c.name).join(", ");
   entries.push({
-    path: ".agents/skills/resourzeus/SKILL.md",
+    path: ".agents/skills/knowstor/SKILL.md",
     content: [
       "---",
       `name: ${serverKey}`,

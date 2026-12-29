@@ -200,7 +200,7 @@ const APPROVED_CLIENTS_MANIFEST: &str = include_str!("../../src/approved-clients
 #[tauri::command]
 fn client_manifest_summary(directory_name: String) -> serde_json::Value {
     let manifest: serde_json::Value = serde_json::from_str(APPROVED_CLIENTS_MANIFEST)
-        .unwrap_or_else(|_| serde_json::json!({ "clients": [], "skill_path": ".agents/skills/resourzeus/SKILL.md" }));
+        .unwrap_or_else(|_| serde_json::json!({ "clients": [], "skill_path": ".agents/skills/knowstor/SKILL.md" }));
     let clients: Vec<String> = manifest["clients"]
         .as_array()
         .map(|arr| {
@@ -211,7 +211,7 @@ fn client_manifest_summary(directory_name: String) -> serde_json::Value {
         .unwrap_or_default();
     let skill_path = manifest["skill_path"]
         .as_str()
-        .unwrap_or(".agents/skills/resourzeus/SKILL.md");
+        .unwrap_or(".agents/skills/knowstor/SKILL.md");
     serde_json::json!({
         "directory": directory_name,
         "clients": clients,
@@ -354,7 +354,7 @@ mod tests {
                 "missing expected registry client {expected}"
             );
         }
-        assert_eq!(summary["skill_path"].as_str(), Some(".agents/skills/resourzeus/SKILL.md"));
+        assert_eq!(summary["skill_path"].as_str(), Some(".agents/skills/knowstor/SKILL.md"));
     }
 
     #[test]

@@ -70,7 +70,7 @@ pub fn spawn_loopback_health_server(token: String) -> Result<u16, String> {
                     && constant_time_eq(supplied.trim().as_bytes(), token.as_bytes())
             });
             let (status, body) = if authed {
-                ("200 OK", "{\"ok\":true,\"server\":\"resourzeus-builder\",\"bind\":\"127.0.0.1\"}")
+                ("200 OK", "{\"ok\":true,\"server\":\"knowstor-builder\",\"bind\":\"127.0.0.1\"}")
             } else {
                 ("401 Unauthorized", "{\"error\":\"Bearer token required\"}")
             };
@@ -152,6 +152,6 @@ mod tests {
 
         let valid = send_http(port, Some(&format!("Bearer {a}")));
         assert!(valid.starts_with("HTTP/1.1 200 OK"), "got: {valid}");
-        assert!(valid.contains("resourzeus-builder"));
+        assert!(valid.contains("knowstor-builder"));
     }
 }

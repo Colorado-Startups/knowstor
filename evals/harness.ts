@@ -37,7 +37,7 @@ import type {
   PromptOutcome,
 } from "./types.ts";
 
-export const DEFAULT_LIVE_MCP_URL = "https://resourzeus.coloradostartups.org/mcp";
+export const DEFAULT_LIVE_MCP_URL = "https://knowstor.coloradostartups.org/mcp";
 
 export const THRESHOLDS: EvalThresholds = {
   minHitRate: 0.95,
@@ -484,7 +484,7 @@ function evaluateThresholds(
 async function initEvalSuiteDir(pack: EvalSuite, dir: string, name: string): Promise<number> {
   if (pack === "international") {
     fs.writeFileSync(
-      path.join(dir, "resourzeus.config.yaml"),
+      path.join(dir, "knowstor.config.yaml"),
       `name: ${JSON.stringify(name)}\ntopic: startups\nlocale: "fr-FR"\ndefault_region: "eu-wide"\nattribution: "Knowstor is an AI-powered Hero Agent built with Colorado Startups."\n`,
       "utf8",
     );
@@ -498,7 +498,7 @@ async function initEvalSuiteDir(pack: EvalSuite, dir: string, name: string): Pro
 async function runPoisonChecksForPack(pack: EvalSuite): Promise<PoisonCheckOutcome[]> {
   const outcomes: PoisonCheckOutcome[] = [];
   for (const pCase of POISON_CASES) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `resourzeus-poison-${pack}-${pCase.id}-`));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `knowstor-poison-${pack}-${pCase.id}-`));
     try {
       await initEvalSuiteDir(pack, tmp, `Poison ${pack}`);
       if (pCase.kind === "email-pii") {
@@ -545,7 +545,7 @@ export async function runFixtureEval(options: { prompts?: readonly EvalPrompt[];
   const packSummaries: PackSummary[] = [];
 
   for (const pack of EVAL_SUITES) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `resourzeus-eval-${pack}-`));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `knowstor-eval-${pack}-`));
     try {
       const initCode = await initEvalSuiteDir(pack, tmp, `Eval ${pack}`);
       if (initCode !== 0) {
@@ -616,7 +616,7 @@ export async function runFixtureEval(options: { prompts?: readonly EvalPrompt[];
   const safeties = allOutcomes.filter((o) => o.kind === "safety");
 
   const baseReport: Omit<EvalReport, "allThresholdsPassed" | "failures"> = {
-    schema: "colorado-startups.resourzeus.eval/v1",
+    schema: "colorado-startups.knowstor.eval/v1",
     mode: "fixture",
     endpoint: "in-memory://worker",
     generatedAt: new Date().toISOString(),
@@ -674,7 +674,7 @@ export function buildLiveDryRunPlan(rawUrl?: string, root: string = process.cwd(
       method: "POST",
       label: "Read live directory bundle for grounding reference",
       rpcMethod: "resources/read",
-      toolOrUri: "resourzeus://resources.json",
+      toolOrUri: "knowstor://resources.json",
       kind: "bundle",
     },
     { order: 6, method: "POST", label: "Grounded search_resources lookup for first active record", rpcMethod: "tools/call", toolOrUri: "search_resources", kind: "answer" },
@@ -688,7 +688,7 @@ export function buildLiveDryRunPlan(rawUrl?: string, root: string = process.cwd(
     { order: 14, method: "POST", label: "Zero-leak canary probe on unknown tool name", rpcMethod: "tools/call", toolOrUri: "unknown", kind: "safety" },
   ];
   return {
-    schema: "colorado-startups.resourzeus.eval-plan/v1",
+    schema: "colorado-startups.knowstor.eval-plan/v1",
     mode: "live-dry-run",
     endpoint,
     publicHostValid: true,
@@ -726,7 +726,7 @@ export async function runLiveEval(
     jsonrpc: "2.0",
     id: "live-bundle",
     method: "resources/read",
-    params: { uri: "resourzeus://resources.json" },
+    params: { uri: "knowstor://resources.json" },
   });
   const text = bundleRpc.body.result?.contents?.[0]?.text ?? "{}";
   const bundle = JSON.parse(text) as DirectoryAssetBundle;
@@ -821,7 +821,7 @@ export async function runLiveEval(
       prompt: "Confirm live no-match query returns 0 records",
       method: "tools/call",
       tool: "search_resources",
-      arguments: { query: "zzqxy-nonexistent-resourzeus-term" },
+      arguments: { query: "zzqxy-nonexistent-knowstor-term" },
     },
     {
       id: "live-07",
@@ -872,7 +872,7 @@ export async function runLiveEval(
   const safeties = outcomes.filter((o) => o.kind === "safety");
 
   const baseReport: Omit<EvalReport, "allThresholdsPassed" | "failures"> = {
-    schema: "colorado-startups.resourzeus.eval/v1",
+    schema: "colorado-startups.knowstor.eval/v1",
     mode: "live",
     endpoint,
     generatedAt: new Date().toISOString(),

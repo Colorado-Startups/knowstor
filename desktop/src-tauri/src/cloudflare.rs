@@ -28,7 +28,7 @@ mod tests {
 
     #[test]
     fn validates_worker_naming() {
-        assert!(validate_worker_name("resourzeus-demo").is_ok());
+        assert!(validate_worker_name("knowstor").is_ok());
         assert!(validate_worker_name("Bad Worker").is_err());
     }
 }

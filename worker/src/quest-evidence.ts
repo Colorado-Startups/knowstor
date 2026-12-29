@@ -7,7 +7,8 @@ import { applySecurityHeaders, readBoundedBody } from "@colorado-startups/charac
 import { defaultRateLimitKey, type DirectoryAssetBundle, type PublicMcpRateLimiter } from "./mcp.ts";
 
 export const EXPLORE_RESOURCES_QUEST_ID = "explore_resources";
-export const RESOURZEUS_EVIDENCE_ISSUER = "cs:resourzeus";
+export const KNOWSTOR_EVIDENCE_ISSUER = "cs:knowstor";
+export const RESOURZEUS_EVIDENCE_ISSUER = KNOWSTOR_EVIDENCE_ISSUER;
 export const QUEST_EVIDENCE_PATH = "/embed/quest-evidence";
 export const QUEST_EVIDENCE_TOKEN_TYPE = "site_quest_evidence/v1";
 export const QUEST_EVIDENCE_TOKEN_VERSION = "v2";
@@ -423,7 +424,7 @@ export async function signExploreResourcesEvidence(
   if (!isValidIdentifier(claims.sub)) {
     throw new TypeError("claims.sub must be a valid identifier");
   }
-  const iss = claims.iss ?? RESOURZEUS_EVIDENCE_ISSUER;
+  const iss = claims.iss ?? KNOWSTOR_EVIDENCE_ISSUER;
   if (!isValidIdentifier(iss) || !ISSUER_RE.test(iss)) {
     throw new TypeError("claims.iss must be a valid issuer identifier");
   }
@@ -617,7 +618,7 @@ export async function verifyExploreResourcesEvidence(
     return { ok: false, code: "TOKEN_FROM_FUTURE", message: "Evidence token iat is in the future" };
   }
 
-  const expectedIss = options.expectedIss ?? RESOURZEUS_EVIDENCE_ISSUER;
+  const expectedIss = options.expectedIss ?? KNOWSTOR_EVIDENCE_ISSUER;
   const allowedIss = parseExpectedList(expectedIss);
   if (!allowedIss || !allowedIss.includes(iss)) {
     return { ok: false, code: "ISSUER_MISMATCH", message: "Evidence token issuer does not match" };
@@ -661,7 +662,7 @@ export async function verifyExploreResourcesEvidence(
  */
 export function createQuestEvidenceHandler(options: QuestEvidenceHandlerOptions = {}) {
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_EVIDENCE_REQUEST_BYTES;
-  const issuer = options.issuer ?? RESOURZEUS_EVIDENCE_ISSUER;
+  const issuer = options.issuer ?? KNOWSTOR_EVIDENCE_ISSUER;
   const allowedAudiences: string[] = [];
   const seenAudiences = new Set<string>();
   for (const raw of options.allowedAudiences ?? []) {

@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.Colorado-Startups/resourzeus",
+  "name": "io.github.Colorado-Startups/knowstor",
   "title": "Knowstor Directory MCP",
   "description": "Knowstor (AI-powered Hero Agent): read-only MCP for guides, community resources, paths, and Atlas.",
   "repository": {
-    "url": "https://github.com/Colorado-Startups/resourzeus",
+    "url": "https://github.com/Colorado-Startups/knowstor",
     "source": "github"
   },
-  "version": "1.0.2",
+  "version": "2.0.0",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://resourzeus.coloradostartups.org/mcp"
+      "url": "https://knowstor.coloradostartups.org/mcp"
     }
   ]
 }

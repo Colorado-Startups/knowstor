@@ -1,4 +1,4 @@
-// Shared strict TypeScript types for Resourzeus (erasableSyntaxOnly compatible).
+// Shared strict TypeScript types for Knowstor (erasableSyntaxOnly compatible).
 
 export type ResourceStatus = "active" | "review" | "dead";
 
@@ -148,7 +148,7 @@ export interface StarterPackMeta {
   sampleType: string;
 }
 
-export interface ResourzeusConfig {
+export interface KnowstorConfig {
   schema?: string;
   name: string;
   topic: StarterPackId;
@@ -164,6 +164,8 @@ export interface ResourzeusConfig {
   allowed_types?: string[];
   max_description_length?: number;
 }
+
+export type ResourzeusConfig = KnowstorConfig;
 
 export interface BundleDoc {
   schema: string;

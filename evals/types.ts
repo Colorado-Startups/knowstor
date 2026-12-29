@@ -1,4 +1,4 @@
-// Types for the pure Node 24 Resourzeus /mcp retrieval and zero-leak eval harness.
+// Types for the pure Node 24 Knowstor /mcp retrieval and zero-leak eval harness.
 
 import type { StarterPackId } from "../packages/core/types.ts";
 

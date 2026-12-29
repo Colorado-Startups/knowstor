@@ -36,7 +36,7 @@ describe("packages/mcp-bundle", () => {
     assert.equal(zipBytes[1], 0x4b); // 'K'
     assert.equal(zipBytes[2], 0x03);
     assert.equal(zipBytes[3], 0x04);
-    assert.ok(entries.some((e) => e.path === ".agents/skills/resourzeus/SKILL.md"));
+    assert.ok(entries.some((e) => e.path === ".agents/skills/knowstor/SKILL.md"));
     assert.ok(entries.some((e) => e.path === "clients/copilot-m365/declarative-agent.json"));
     const m365Plugin = entries.find((e) => e.path === "clients/copilot-m365/mcp-plugin.json");
     assert.ok(m365Plugin);
@@ -100,7 +100,7 @@ describe("packages/mcp-bundle", () => {
 
     const unpacked = unzipEntries(zipBytes);
     assert.equal(unpacked.size, entries.length);
-    assert.equal(unpacked.get(".agents/skills/resourzeus/SKILL.md"), String(entries.find((e) => e.path === ".agents/skills/resourzeus/SKILL.md")?.content));
+    assert.equal(unpacked.get(".agents/skills/knowstor/SKILL.md"), String(entries.find((e) => e.path === ".agents/skills/knowstor/SKILL.md")?.content));
     assert.equal(unpacked.get("clients/claude-code/.mcp.json"), String(claudeCode.content));
 
     const emptyZip = buildStoredZip([]);
@@ -144,7 +144,7 @@ describe("packages/mcp-bundle", () => {
         directoryName: rawName,
       });
       assert.equal(entries.length, APPROVED_AI_CLIENTS.length + 2);
-      const skill = entries.find((e) => e.path === ".agents/skills/resourzeus/SKILL.md");
+      const skill = entries.find((e) => e.path === ".agents/skills/knowstor/SKILL.md");
       assert.ok(skill);
       const nameMatch = /^name:\s+(.+)$/m.exec(String(skill.content));
       assert.ok(nameMatch);

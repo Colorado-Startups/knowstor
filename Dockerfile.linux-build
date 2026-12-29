@@ -1,4 +1,4 @@
-# Compile Resourzeus Linux .AppImage and .deb inside Ubuntu 22.04 so GLIBC stays compatible across Ubuntu 22.04+ and Debian 12+.
+# Compile Knowstor Linux .AppImage and .deb inside Ubuntu 22.04 so GLIBC stays compatible across Ubuntu 22.04+ and Debian 12+.
 FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive

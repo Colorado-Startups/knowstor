@@ -473,8 +473,8 @@ export async function handlePublicMcpHttp(
           protocolVersion: negotiated,
           capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
           serverInfo: {
-            name: "resourzeus",
-            version: "1.0.2",
+            name: "knowstor",
+            version: "2.0.0",
             description: bundle.attribution ?? "Knowstor is an AI-powered Hero Agent built with Colorado Startups.",
           },
         },
@@ -499,8 +499,8 @@ export async function handlePublicMcpHttp(
           capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
           _meta: {
             "io.modelcontextprotocol/serverInfo": {
-              name: "resourzeus",
-              version: "1.0.2",
+              name: "knowstor",
+              version: "2.0.0",
               description: bundle.attribution ?? "Knowstor is an AI-powered Hero Agent built with Colorado Startups.",
             },
           },
@@ -527,9 +527,9 @@ export async function handlePublicMcpHttp(
         id,
         result: {
           resources: [
-            { uri: "resourzeus://resources.json", name: "Full Directory JSON", mimeType: "application/json" },
-            { uri: "resourzeus://atlas.json", name: "Atlas Coverage & Shields", mimeType: "application/json" },
-            { uri: "resourzeus://resources-ai.md", name: "AI Directory Digest", mimeType: "text/markdown" },
+            { uri: "knowstor://resources.json", name: "Full Directory JSON", mimeType: "application/json" },
+            { uri: "knowstor://atlas.json", name: "Atlas Coverage & Shields", mimeType: "application/json" },
+            { uri: "knowstor://resources-ai.md", name: "AI Directory Digest", mimeType: "text/markdown" },
           ],
         },
       },
@@ -542,7 +542,7 @@ export async function handlePublicMcpHttp(
   if (method === "resources/read") {
     const params = (body.params ?? {}) as Record<string, unknown>;
     const uri = String(params.uri ?? "");
-    if (uri === "resourzeus://resources.json") {
+    if (uri === "knowstor://resources.json" || uri === "resourzeus://resources.json") {
       const text = JSON.stringify(await loader.getResources(), null, 2);
       return mcpJson(
         { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "application/json", text }] } },
@@ -552,7 +552,7 @@ export async function handlePublicMcpHttp(
         uri,
       );
     }
-    if (uri === "resourzeus://atlas.json") {
+    if (uri === "knowstor://atlas.json" || uri === "resourzeus://atlas.json") {
       const atlas = await loader.getAtlas();
       return mcpJson(
         { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "application/json", text: JSON.stringify(atlas, null, 2) }] } },
@@ -562,7 +562,7 @@ export async function handlePublicMcpHttp(
         uri,
       );
     }
-    if (uri === "resourzeus://resources-ai.md") {
+    if (uri === "knowstor://resources-ai.md" || uri === "resourzeus://resources-ai.md") {
       const md = await loader.getAiMarkdown();
       return mcpJson(
         { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "text/markdown", text: md }] } },

@@ -1,8 +1,8 @@
-# Security Policy (`Colorado-Startups/resourzeus`)
+# Security Policy (`Colorado-Startups/knowstor`)
 
 ## Reporting a Vulnerability
 
-Report security vulnerabilities, secret leaks, or authentication issues privately via [GitHub Private Vulnerability Reporting](https://github.com/Colorado-Startups/resourzeus/security/advisories/new). Do not open public issues or PRs for suspected vulnerabilities.
+Report security vulnerabilities, secret leaks, or authentication issues privately via [GitHub Private Vulnerability Reporting](https://github.com/Colorado-Startups/knowstor/security/advisories/new). Do not open public issues or PRs for suspected vulnerabilities.
 
 ## Security Boundaries
 

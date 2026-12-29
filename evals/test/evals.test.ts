@@ -35,7 +35,7 @@ describe("evals/ 80-prompt /mcp retrieval and zero-leak harness", () => {
   });
 
   it("builds a zero-network live dry-run plan and blocks private or loopback URLs", () => {
-    const plan = buildLiveDryRunPlan("https://resourzeus.coloradostartups.org/mcp");
+    const plan = buildLiveDryRunPlan("https://knowstor.coloradostartups.org/mcp");
     assert.equal(plan.networkCallsMade, 0);
     assert.equal(plan.publicHostValid, true);
     assert.equal(plan.costEstimate, "$0");
@@ -56,7 +56,7 @@ describe("evals/ 80-prompt /mcp retrieval and zero-leak harness", () => {
       const env: WorkerEnv = {
         ASSETS: {
           async fetch(input: Request | string | URL): Promise<Response> {
-            const url = input instanceof Request ? new URL(input.url) : new URL(String(input), "https://resourzeus.coloradostartups.org");
+            const url = input instanceof Request ? new URL(input.url) : new URL(String(input), "https://knowstor.coloradostartups.org");
             const clean = url.pathname === "/" ? "/index.html" : url.pathname;
             const target = path.join(pubDir, clean.replace(/^\/+/, ""));
             if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
@@ -77,7 +77,7 @@ describe("evals/ 80-prompt /mcp retrieval and zero-leak harness", () => {
         return liveFetchHandler(req, env);
       }) as typeof fetch;
 
-      const cleanReport = await runLiveEval("https://resourzeus.coloradostartups.org/mcp", { fetchImpl: cleanFetch });
+      const cleanReport = await runLiveEval("https://knowstor.coloradostartups.org/mcp", { fetchImpl: cleanFetch });
       assert.equal(cleanReport.allThresholdsPassed, true, JSON.stringify(cleanReport.failures));
       assert.equal(cleanReport.leaks, 0);
       assert.equal(sawManualRedirect, true);
@@ -100,7 +100,7 @@ describe("evals/ 80-prompt /mcp retrieval and zero-leak harness", () => {
         return leakyFetchHandler(req, env);
       }) as typeof fetch;
 
-      const leakyReport = await runLiveEval("https://resourzeus.coloradostartups.org/mcp", { fetchImpl: leakyFetch });
+      const leakyReport = await runLiveEval("https://knowstor.coloradostartups.org/mcp", { fetchImpl: leakyFetch });
       assert.equal(leakyReport.leaks, 1);
       assert.equal(leakyReport.allThresholdsPassed, false);
     } finally {

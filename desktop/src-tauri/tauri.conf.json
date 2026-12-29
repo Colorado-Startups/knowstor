@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Knowstor",
-  "version": "1.0.0",
-  "identifier": "org.coloradostartups.resourzeus",
+  "version": "2.0.0",
+  "identifier": "org.coloradostartups.knowstor",
   "build": {
     "frontendDist": "../src"
   },
@@ -37,9 +37,9 @@
     "targets": ["appimage", "deb"],
     "linux": {
       "deb": {
-        "provides": ["resourzeus"],
-        "conflicts": ["resourzeus"],
-        "replaces": ["resourzeus"]
+        "provides": ["knowstor", "resourzeus"],
+        "conflicts": ["knowstor", "resourzeus"],
+        "replaces": ["knowstor", "resourzeus"]
       }
     },
     "publisher": "Colorado Startups",

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Resourzeus CLI: pure Node 24+ erasable TypeScript entry point.
+// Knowstor CLI: pure Node 24+ erasable TypeScript entry point.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -45,7 +45,7 @@ const PACKS_DIR = fs.existsSync(path.join(HERE_DIR, "packs"))
   : path.resolve(HERE_DIR, "../../../packages/core/packs");
 
 function printHelp(): void {
-  console.log(`resourzeus CLI (Node 24+ zero-dependency TypeScript)
+  console.log(`knowstor CLI (Node 24+ zero-dependency TypeScript)
 
 Usage:
   node packages/core/cli.ts check [--self-test]
@@ -208,9 +208,10 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
       console.error(`init: missing pack schema ${pack}`);
       return 2;
     }
-    const configOut = path.join(targetDir, "resourzeus.config.yaml");
+    const configOut = path.join(targetDir, "knowstor.config.yaml");
+    const legacyConfigOut = path.join(targetDir, "resourzeus.config.yaml");
     const taxOut = path.join(targetDir, "taxonomy.json");
-    if (!force && (fs.existsSync(configOut) || fs.existsSync(taxOut))) {
+    if (!force && (fs.existsSync(configOut) || fs.existsSync(legacyConfigOut) || fs.existsSync(taxOut))) {
       console.error(`init: directory already initialized (${targetDir}); pass --force to overwrite`);
       return 2;
     }

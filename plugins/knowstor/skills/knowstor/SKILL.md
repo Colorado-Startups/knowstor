@@ -1,11 +1,11 @@
 ---
-name: resourzeus
+name: knowstor
 description: Query and curate verified Knowstor community resource directories with Atlas Mastery coverage tracking.
 ---
 
 # Knowstor Directory Skill
 
-Use the `resourzeus` (`https://resourzeus.coloradostartups.org/mcp` or customer site) MCP endpoint to look up verified community organizations, funding programs, mentors, and regional support listings:
+Use the `knowstor` (`https://knowstor.coloradostartups.org/mcp` or customer site) MCP endpoint to look up verified community organizations, funding programs, mentors, and regional support listings:
 
 - `search_resources` for filtered keyword lookups across categories, stages, and regions.
 - `guided_path` to assemble a stage-ordered roadmap for a founder or community member.

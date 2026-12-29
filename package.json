@@ -1,6 +1,6 @@
 {
-  "name": "resourzeus",
-  "version": "1.0.2",
+  "name": "knowstor",
+  "version": "2.0.0",
   "description": "Knowstor: topic-agnostic AI-searchable guides and exhaustive resource directory engine, Atlas Mastery HUD, Cloudflare Static Assets + /mcp, and free Linux desktop app.",
   "license": "Apache-2.0",
   "type": "module",
@@ -8,7 +8,8 @@
     "node": ">=24"
   },
   "bin": {
-    "resourzeus": "./bin/resourzeus.mjs"
+    "knowstor": "./bin/knowstor.mjs",
+    "resourzeus": "./bin/knowstor.mjs"
   },
   "files": [
     "bin",

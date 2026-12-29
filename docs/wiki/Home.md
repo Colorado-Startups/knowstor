@@ -14,9 +14,9 @@ flowchart LR
 | --- | --- | --- |
 | Runtime Dependencies | `1` npm package (`@colorado-startups/character-kit` on `Node >= 24`) | Enforced |
 | Safety Gates | `16 / 16` deterministic self-tests | Enforced |
-| Buyer Monthly Edge Cost | `$0` (Static Assets + Free `/mcp` + GitHub Actions) | Live (`resourzeus.coloradostartups.org`) |
-| Free Linux Desktop | [`v1.0.0`](https://github.com/Colorado-Startups/resourzeus/releases/tag/v1.0.0) (`.AppImage`, `.deb`, `SHA256SUMS`) | Published |
-| Claude MCP Directory | `https://resourzeus.coloradostartups.org/mcp` | Custom domain (`1.0.2`, `0` annotation warnings) |
+| Buyer Monthly Edge Cost | `$0` (Static Assets + Free `/mcp` + GitHub Actions) | Live (`knowstor.coloradostartups.org`, `resourzeus.*` redirects) |
+| Free Linux Desktop | [`v1.0.0`](https://github.com/Colorado-Startups/knowstor/releases/tag/v1.0.0) (`.AppImage`, `.deb`, `SHA256SUMS`) | Published |
+| Claude MCP Directory | `https://knowstor.coloradostartups.org/mcp` | Custom domain (`2.0.0`, `0` annotation warnings) |
 | A2A Agent Card & Embed | `/.well-known/agent-card.json` + `/embed/contract.json` | Live (`character-kit@^1.7.0`, `character-kit.embed/v1`, `explore_resources` quest hooks) |
 | Starter Pack Gallery | `7` validated schemas (`startups`, `investors`, `sponsors`, `custom`, `civic`, `nonprofits`, `grants`) | Enforced (`cli.ts packs`) |
 | International Regions & Locales | Arbitrary region slugs, BCP 47 `Intl`, RTL `dir`, aliases, non-Latin cities | Enforced (`locale.ts`) |
@@ -29,4 +29,4 @@ flowchart LR
 - [Dual MCP Verification](MCP-Verification.md)
 - [Evals Harness](Evals-Harness.md)
 - [Project Board #41](https://github.com/orgs/Colorado-Startups/projects/41)
-- [Issues](https://github.com/Colorado-Startups/resourzeus/issues)
+- [Issues](https://github.com/Colorado-Startups/knowstor/issues)

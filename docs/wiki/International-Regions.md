@@ -4,7 +4,7 @@ Knowstor supports arbitrary region slugs, non-Latin city names, diacritic-tolera
 
 ```mermaid
 flowchart LR
-  CFG["resourzeus.config.yaml<br/>(locale + default_region)"] --> LOC["packages/core/locale.ts<br/>(BCP 47, Intl, RTL, Folding)"]
+  CFG["knowstor.config.yaml<br/>(locale + default_region)"] --> LOC["packages/core/locale.ts<br/>(BCP 47, Intl, RTL, Folding)"]
   TAX["taxonomy.json<br/>(regions, aliases, broad_regions)"] --> SCH["packages/core/schema.ts<br/>(validateTaxonomy + regionFor)"]
   LOC & SCH --> BUNDLE["dist/public/<br/>(lang, dir, formatted KPIs, region_aliases)"]
   BUNDLE --> MCP["/mcp by_region & search_resources<br/>(alias + folded + zero-leak)"]
@@ -25,8 +25,8 @@ flowchart LR
 
 | File | Field | Type | Purpose |
 | --- | --- | --- | --- |
-| `resourzeus.config.yaml` | `locale` | BCP 47 string | Overrides `taxonomy.locale` for HTML `lang`, `dir`, numbers, percentages, and UTC dates |
-| `resourzeus.config.yaml` | `default_region` | Region slug | Fallback region when a listing has no mapped city (replaces hardcoded `statewide`) |
+| `knowstor.config.yaml` | `locale` | BCP 47 string | Overrides `taxonomy.locale` for HTML `lang`, `dir`, numbers, percentages, and UTC dates |
+| `knowstor.config.yaml` | `default_region` | Region slug | Fallback region when a listing has no mapped city (replaces hardcoded `statewide`) |
 | `taxonomy.json` | `locale` | BCP 47 string | Directory default locale (e.g. `fr-FR`, `de-DE`, `ja-JP`, `ar-EG`) |
 | `taxonomy.json` | `default_region` | Region slug | Default region slug; must exist in `taxonomy.regions` |
 | `taxonomy.json` | `broad_regions` | `string[]` | Regions included alongside every `by_region` lookup (e.g. `["eu-wide"]`) |

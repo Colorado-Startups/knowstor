@@ -27,7 +27,7 @@ export interface PublicMcpOptions {
   rateLimitKey?: (request: Request) => string;
 }
 
-function defaultRateLimitKey(request: Request): string {
+export function defaultRateLimitKey(request: Request): string {
   // Trust edge-set cf-connecting-ip; ignore client-controlled x-forwarded-for.
   return request.headers.get("cf-connecting-ip")?.trim() || "direct";
 }
@@ -397,6 +397,8 @@ export async function handlePublicMcpHttp(
         supportedProtocolVersions: DUAL_SPEC_PROTOCOL_VERSIONS,
         tools: PUBLIC_MCP_TOOLS.map((t) => t.name),
         active_resources: bundle.active_count,
+        agent_card: "/.well-known/agent-card.json",
+        embed_contract: "/embed/contract.json",
       },
       200,
       protocolVersion,

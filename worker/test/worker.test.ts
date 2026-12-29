@@ -5,7 +5,28 @@ import os from "node:os";
 import path from "node:path";
 import { createRateLimiter } from "@colorado-startups/character-kit/worker";
 import worker, { createWorkerFetch, type WorkerEnv } from "../src/index.ts";
-import { DEFAULT_MCP_MAX_BODY_BYTES, PUBLIC_MCP_TOOLS } from "../src/mcp.ts";
+import {
+  DEFAULT_ALLOWED_PARENTS,
+  DEFAULT_PUBLIC_ORIGIN,
+  EMBED_CONTRACT_PATH,
+  EMBED_CONTRACT_VERSION,
+  QUEST_HOOK_CONTRACT_VERSION,
+} from "../src/contracts.ts";
+import { DEFAULT_MCP_MAX_BODY_BYTES, PUBLIC_MCP_TOOLS, type DirectoryAssetBundle } from "../src/mcp.ts";
+import {
+  buildExploreResourcesEvidence,
+  DEFAULT_MAX_EVIDENCE_BYTES,
+  EXPLORE_RESOURCES_QUEST_ID,
+  isMlDsa65Supported,
+  ML_DSA_65_ALGORITHM,
+  ML_DSA_65_SIGNATURE_BYTES,
+  QUEST_EVIDENCE_PATH,
+  QUEST_EVIDENCE_TOKEN_TYPE,
+  QUEST_EVIDENCE_TOKEN_VERSION,
+  RESOURZEUS_EVIDENCE_ISSUER,
+  signExploreResourcesEvidence,
+  verifyExploreResourcesEvidence,
+} from "../src/quest-evidence.ts";
 import { buildDirectory } from "../../packages/core/bundle.ts";
 import { main as cliMain } from "../../packages/core/cli.ts";
 
@@ -275,11 +296,13 @@ describe("worker/src/mcp & index", () => {
         assert.equal(badPayload.error.code, -32600);
       }
 
-      // Non-/mcp static fetches get strict CSP and nosniff security headers
+      // Non-/mcp static fetches get strict CSP, nosniff, and X-Frame-Options: DENY via applySecurityHeaders
       const staticRes = await worker.fetch(new Request("https://demo.example/"), env);
       assert.equal(staticRes.status, 200);
       assert.match(staticRes.headers.get("content-security-policy") ?? "", /default-src 'self'/);
       assert.equal(staticRes.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(staticRes.headers.get("x-frame-options"), "DENY");
+      assert.equal(staticRes.headers.get("referrer-policy"), "no-referrer");
       const htmlText = await staticRes.text();
       assert.match(htmlText, /name="description"/);
       assert.match(htmlText, /href="\/favicon\.svg"/);
@@ -580,4 +603,448 @@ describe("worker/src/mcp & index", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("serves /.well-known/agent-card.json via createAgentCardHandler with ETag, CORS, and rate limiting", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "resourzeus-worker-card-"));
+    try {
+      await cliMain(["init", "--pack", "startups", "--dir", tmp, "--name", "Card Demo"]);
+      const built = buildDirectory({ root: tmp, write: true });
+      assert.equal(built.exitCode, 0);
+      const { env } = createTestEnv(path.join(tmp, "dist", "public"));
+
+      const res = await worker.fetch(new Request(`${DEFAULT_PUBLIC_ORIGIN}/.well-known/agent-card.json`), env);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("content-type"), "application/json; charset=utf-8");
+      assert.equal(res.headers.get("access-control-allow-origin"), "*");
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(res.headers.get("x-frame-options"), "DENY");
+      assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+      const etag = res.headers.get("etag");
+      assert.ok(etag && etag.length > 0);
+
+      const card = (await res.json()) as {
+        schemaVersion: string;
+        slug: string;
+        name: string;
+        role: string;
+        mcpUrl: string;
+        securitySchemes: Record<string, unknown>;
+        skills: Array<{ id: string }>;
+        handoffTargets: string[];
+      };
+      assert.equal(card.schemaVersion, "a2a/1.0");
+      assert.equal(card.slug, "resourzeus");
+      assert.equal(card.name, "Knowstor");
+      assert.equal(card.role, "Keeper of Guides & Resources");
+      assert.equal(card.mcpUrl, `${DEFAULT_PUBLIC_ORIGIN}/mcp`);
+      assert.ok(Object.hasOwn(card.securitySchemes, "none"));
+      assert.ok(card.handoffTargets.includes("webseidon"));
+      const skillIds = new Set(card.skills.map((s) => s.id));
+      for (const tool of PUBLIC_MCP_TOOLS) {
+        assert.ok(skillIds.has(tool.name), `missing skill ${tool.name}`);
+      }
+      assert.ok(skillIds.has("webseidon_directory_embed"));
+
+      // Conditional GET returns 304
+      const cached = await worker.fetch(
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}/.well-known/agent-card.json`, { headers: { "if-none-match": etag } }),
+        env,
+      );
+      assert.equal(cached.status, 304);
+
+      // HEAD returns 200 with empty body, OPTIONS returns 204, POST returns 405
+      const head = await worker.fetch(
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}/.well-known/agent-card.json`, { method: "HEAD" }),
+        env,
+      );
+      assert.equal(head.status, 200);
+      assert.equal(await head.text(), "");
+      const opts = await worker.fetch(
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}/.well-known/agent-card.json`, { method: "OPTIONS" }),
+        env,
+      );
+      assert.equal(opts.status, 204);
+      assert.equal(opts.headers.get("access-control-allow-origin"), "*");
+      const post = await worker.fetch(
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}/.well-known/agent-card.json`, { method: "POST" }),
+        env,
+      );
+      assert.equal(post.status, 405);
+      assert.equal(post.headers.get("allow"), "GET, HEAD, OPTIONS");
+
+      // Tight rate limit returns 429 with retry-after
+      const limitedFetch = createWorkerFetch({
+        agentCardRateLimiter: createRateLimiter({ maxRequests: 1, windowMs: 60_000 }),
+      });
+      const cardReq = () =>
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}/.well-known/agent-card.json`, {
+          headers: { "cf-connecting-ip": "203.0.113.55" },
+        });
+      assert.equal((await limitedFetch(cardReq(), env)).status, 200);
+      const blocked = await limitedFetch(cardReq(), env);
+      assert.equal(blocked.status, 429);
+      assert.equal(blocked.headers.get("retry-after"), "60");
+
+      // GET /mcp advertises agent_card and embed_contract discovery links
+      const infoRes = await worker.fetch(new Request(`${DEFAULT_PUBLIC_ORIGIN}/mcp`, { method: "GET" }), env);
+      const infoBody = (await infoRes.json()) as { agent_card?: string; embed_contract?: string };
+      assert.equal(infoBody.agent_card, "/.well-known/agent-card.json");
+      assert.equal(infoBody.embed_contract, EMBED_CONTRACT_PATH);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("publishes Webseidon directory embed contract at /embed/contract.json and updates wrangler run_worker_first", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "resourzeus-worker-embed-"));
+    try {
+      await cliMain(["init", "--pack", "startups", "--dir", tmp, "--name", "Embed Demo"]);
+      const built = buildDirectory({ root: tmp, write: true });
+      assert.equal(built.exitCode, 0);
+      const { env } = createTestEnv(path.join(tmp, "dist", "public"));
+
+      const headersFile = fs.readFileSync(path.join(tmp, "dist", "public", "_headers"), "utf8");
+      assert.match(headersFile, /X-Frame-Options: DENY/);
+      assert.match(headersFile, /\/resources\.json[\s\S]*Access-Control-Allow-Origin: \*/);
+
+      const res = await worker.fetch(new Request(`${DEFAULT_PUBLIC_ORIGIN}${EMBED_CONTRACT_PATH}`), env);
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("content-type"), "application/json; charset=utf-8");
+      assert.equal(res.headers.get("access-control-allow-origin"), "*");
+      assert.equal(res.headers.get("x-frame-options"), "DENY");
+      const etag = res.headers.get("etag");
+      assert.ok(etag);
+
+      const contract = (await res.json()) as {
+        contractVersion: string;
+        sections: Array<{ id: string; mode: string; auth: string; url: string }>;
+        allowedParents: string[];
+        astro: { zeroThirdPartyScripts: boolean; endpoints: Record<string, string> };
+        questHooks: {
+          contractVersion: string;
+          evidenceIssuer: string;
+          questIds: string[];
+          signedEvidenceAlg: string;
+          tokenType: string;
+          tokenVersion: string;
+        };
+        directory: { activeCount: number };
+      };
+      assert.equal(contract.contractVersion, EMBED_CONTRACT_VERSION);
+      assert.deepEqual(
+        contract.sections.map((s) => ({ id: s.id, mode: s.mode, auth: s.auth })),
+        [
+          { id: "directory-explorer", mode: "fragment", auth: "none" },
+          { id: "atlas-coverage", mode: "fragment", auth: "none" },
+        ],
+      );
+      assert.deepEqual(contract.allowedParents, [...DEFAULT_ALLOWED_PARENTS]);
+      assert.equal(contract.astro.zeroThirdPartyScripts, true);
+      assert.equal(contract.astro.endpoints.resources, `${DEFAULT_PUBLIC_ORIGIN}/resources.json`);
+      assert.equal(contract.astro.endpoints.categories, `${DEFAULT_PUBLIC_ORIGIN}/categories.json`);
+      assert.equal(contract.astro.endpoints.atlas, `${DEFAULT_PUBLIC_ORIGIN}/atlas.json`);
+      assert.equal(contract.astro.endpoints.aiMarkdown, `${DEFAULT_PUBLIC_ORIGIN}/resources-ai.md`);
+      assert.equal(contract.astro.endpoints.mcp, `${DEFAULT_PUBLIC_ORIGIN}/mcp`);
+      assert.equal(contract.astro.endpoints.agentCard, `${DEFAULT_PUBLIC_ORIGIN}/.well-known/agent-card.json`);
+      assert.equal(contract.questHooks.contractVersion, QUEST_HOOK_CONTRACT_VERSION);
+      assert.equal(contract.questHooks.evidenceIssuer, RESOURZEUS_EVIDENCE_ISSUER);
+      assert.deepEqual(contract.questHooks.questIds, [EXPLORE_RESOURCES_QUEST_ID]);
+      assert.equal(contract.questHooks.signedEvidenceAlg, ML_DSA_65_ALGORITHM);
+      assert.equal(contract.questHooks.tokenType, QUEST_EVIDENCE_TOKEN_TYPE);
+      assert.equal(contract.questHooks.tokenVersion, QUEST_EVIDENCE_TOKEN_VERSION);
+      assert.equal(contract.directory.activeCount, 1);
+
+      const cached = await worker.fetch(
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}${EMBED_CONTRACT_PATH}`, { headers: { "if-none-match": etag } }),
+        env,
+      );
+      assert.equal(cached.status, 304);
+      assert.equal(
+        (await worker.fetch(new Request(`${DEFAULT_PUBLIC_ORIGIN}${EMBED_CONTRACT_PATH}`, { method: "HEAD" }), env)).status,
+        200,
+      );
+      assert.equal(
+        (await worker.fetch(new Request(`${DEFAULT_PUBLIC_ORIGIN}${EMBED_CONTRACT_PATH}`, { method: "OPTIONS" }), env)).status,
+        204,
+      );
+      assert.equal(
+        (await worker.fetch(new Request(`${DEFAULT_PUBLIC_ORIGIN}${EMBED_CONTRACT_PATH}`, { method: "POST" }), env)).status,
+        405,
+      );
+
+      const rlFetch = createWorkerFetch({
+        rateLimiter: createRateLimiter({ maxRequests: 1, windowMs: 60_000 }),
+      });
+      const embedReq = () =>
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}${EMBED_CONTRACT_PATH}`, {
+          headers: { "cf-connecting-ip": "203.0.113.81" },
+        });
+      assert.equal((await rlFetch(embedReq(), env)).status, 200);
+      const embedLimited = await rlFetch(embedReq(), env);
+      assert.equal(embedLimited.status, 429);
+      const retryAfter = Number(embedLimited.headers.get("retry-after"));
+      assert.ok(Number.isFinite(retryAfter) && retryAfter >= 1 && retryAfter <= 60);
+
+      // Verify wrangler.jsonc scopes run_worker_first for both top-level and env.production
+      const wrangler = JSON.parse(fs.readFileSync(path.resolve("worker/wrangler.jsonc"), "utf8")) as {
+        assets: { run_worker_first: string[] };
+        env: { production: { assets: { run_worker_first: string[] } } };
+      };
+      for (const list of [wrangler.assets.run_worker_first, wrangler.env.production.assets.run_worker_first]) {
+        assert.ok(list.includes("/.well-known/agent-card.json"));
+        assert.ok(list.includes(EMBED_CONTRACT_PATH));
+        assert.ok(list.includes("/mcp"));
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("enforces fail-closed explore_resources evidence validation and /embed/quest-evidence guards", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "resourzeus-worker-quest-"));
+    try {
+      await cliMain(["init", "--pack", "startups", "--dir", tmp, "--name", "Quest Demo"]);
+      const built = buildDirectory({ root: tmp, write: true });
+      assert.equal(built.exitCode, 0);
+      const bundle = JSON.parse(
+        fs.readFileSync(path.join(tmp, "dist", "public", "resources.json"), "utf8"),
+      ) as DirectoryAssetBundle;
+      const { env } = createTestEnv(path.join(tmp, "dist", "public"));
+
+      const good = buildExploreResourcesEvidence(
+        { action: "resource_view", resourceId: "starter-hub", region: "statewide", matchCount: 1 },
+        bundle,
+      );
+      assert.deepEqual(good, {
+        ok: true,
+        evidence: "explore_resources:action=resource_view;resource_id=starter-hub;region=statewide;matches=1",
+      });
+
+      const canary = "CANARY-QUEST-REFLECT-88";
+      const badAction = buildExploreResourcesEvidence({ action: canary }, bundle);
+      assert.equal(badAction.ok, false);
+      assert.equal(JSON.stringify(badAction).includes(canary), false);
+
+      const badResource = buildExploreResourcesEvidence({ action: "resource_view", resourceId: canary }, bundle);
+      assert.equal(badResource.ok, false);
+      assert.equal(JSON.stringify(badResource).includes(canary), false);
+
+      // Default keyless Worker fails closed with 501, rejects GET with 405, OPTIONS 204, oversized 413, rate limit 429
+      const opts = await worker.fetch(new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, { method: "OPTIONS" }), env);
+      assert.equal(opts.status, 204);
+      const get = await worker.fetch(new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, { method: "GET" }), env);
+      assert.equal(get.status, 405);
+      const unconfigured = await worker.fetch(
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.77" },
+          body: JSON.stringify({ action: "directory_search", aud: "https://coloradostartups.org" }),
+        }),
+        env,
+      );
+      assert.equal(unconfigured.status, 501);
+      const unconfiguredBody = (await unconfigured.json()) as { error: string; quest_id: string };
+      assert.equal(unconfiguredBody.error, "quest_evidence_signing_unconfigured");
+      assert.equal(unconfiguredBody.quest_id, EXPLORE_RESOURCES_QUEST_ID);
+
+      const oversized = await worker.fetch(
+        new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.78" },
+          body: JSON.stringify({ pad: "x".repeat(DEFAULT_MAX_EVIDENCE_BYTES + 100) }),
+        }),
+        env,
+      );
+      assert.equal(oversized.status, 413);
+
+      const rlFetch = createWorkerFetch({
+        questEvidence: { rateLimiter: createRateLimiter({ maxRequests: 1, windowMs: 60_000 }) },
+      });
+      const postOnce = () =>
+        rlFetch(
+          new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.79" },
+            body: "{}",
+          }),
+          env,
+        );
+      assert.equal((await postOnce()).status, 501);
+      assert.equal((await postOnce()).status, 429);
+
+      // Unconditional fail-closed verifyExploreResourcesEvidence checks (Node 24 & 26)
+      assert.equal((await verifyExploreResourcesEvidence("", [])).ok, false);
+      assert.equal((await verifyExploreResourcesEvidence("a.b.c", [])).ok, false);
+      assert.equal((await verifyExploreResourcesEvidence("v1.k1.payload.sig", [])).ok, false);
+      assert.equal((await verifyExploreResourcesEvidence("v2.k1.payload.bad!sig", [])).ok, false);
+      assert.equal((await verifyExploreResourcesEvidence(`v2.k1.payload.${"A".repeat(16)}`, [])).ok, false);
+      const fakeSig = Buffer.alloc(ML_DSA_65_SIGNATURE_BYTES, 1).toString("base64url");
+      const unknownKid = await verifyExploreResourcesEvidence(`v2.unknown.payload.${fakeSig}`, []);
+      assert.equal(unknownKid.ok, false);
+      assert.equal(unknownKid.code, "UNKNOWN_KID");
+      const tooLarge = await verifyExploreResourcesEvidence(`v2.k1.${"a".repeat(DEFAULT_MAX_EVIDENCE_BYTES + 10)}.${fakeSig}`, []);
+      assert.equal(tooLarge.ok, false);
+      assert.equal(tooLarge.code, "TOKEN_TOO_LARGE");
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it(
+    "signs and verifies ML-DSA-65 explore_resources quest-evidence tokens end-to-end",
+    { skip: !isMlDsa65Supported() },
+    async () => {
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "resourzeus-worker-mldsa-"));
+      try {
+        await cliMain(["init", "--pack", "startups", "--dir", tmp, "--name", "MLDSA Demo"]);
+        const built = buildDirectory({ root: tmp, write: true });
+        assert.equal(built.exitCode, 0);
+        const { env } = createTestEnv(path.join(tmp, "dist", "public"));
+
+        const keyPair = await globalThis.crypto.subtle.generateKey(
+          ML_DSA_65_ALGORITHM as AlgorithmIdentifier,
+          true,
+          ["sign", "verify"],
+        ) as CryptoKeyPair;
+        const kid = "rz-test-1";
+        const now = 1_800_000_000;
+        const token = await signExploreResourcesEvidence(
+          {
+            sub: "member-42",
+            aud: "https://coloradostartups.org",
+            evidence: "explore_resources:action=resource_view;resource_id=starter-hub",
+          },
+          { kid, privateKey: keyPair.privateKey },
+          { nowSeconds: now, ttlSeconds: 300 },
+        );
+
+        const verified = await verifyExploreResourcesEvidence(
+          token,
+          [{ kid, publicKey: keyPair.publicKey, issuers: [RESOURZEUS_EVIDENCE_ISSUER] }],
+          { expectedAud: "https://coloradostartups.org", expectedSub: "member-42", nowSeconds: now },
+        );
+        assert.equal(verified.ok, true);
+        if (verified.ok) {
+          assert.equal(verified.algorithm, ML_DSA_65_ALGORITHM);
+          assert.equal(verified.claims.quest_id, EXPLORE_RESOURCES_QUEST_ID);
+          assert.equal(verified.claims.iss, RESOURZEUS_EVIDENCE_ISSUER);
+        }
+
+        const tampered = `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`;
+        assert.equal(
+          (await verifyExploreResourcesEvidence(tampered, [{ kid, publicKey: keyPair.publicKey }], { nowSeconds: now })).ok,
+          false,
+        );
+        assert.equal(
+          (
+            await verifyExploreResourcesEvidence(token, [{ kid, publicKey: keyPair.publicKey }], {
+              expectedAud: "https://other.example",
+              nowSeconds: now,
+            })
+          ).ok,
+          false,
+        );
+        assert.equal(
+          (
+            await verifyExploreResourcesEvidence(token, [{ kid, publicKey: keyPair.publicKey }], {
+              expectedIss: "cs:other",
+              nowSeconds: now,
+            })
+          ).ok,
+          false,
+        );
+        assert.equal(
+          (
+            await verifyExploreResourcesEvidence(token, [{ kid, publicKey: keyPair.publicKey }], {
+              nowSeconds: now + 600,
+            })
+          ).ok,
+          false,
+        );
+
+        // End-to-end HTTP handler test with injected caller verifier and signing key
+        const configuredFetch = createWorkerFetch({
+          questEvidence: {
+            signingKey: { kid, privateKey: keyPair.privateKey },
+            verifyCaller: (req) =>
+              req.headers.get("authorization") === "Bearer verified-session"
+                ? { ok: true, sub: "member-99" }
+                : { ok: false, status: 401, error: "unauthorized" },
+          },
+        });
+
+        const unauthRes = await configuredFetch(
+          new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "resource_view", resourceId: "starter-hub", aud: "https://coloradostartups.org" }),
+          }),
+          env,
+        );
+        assert.equal(unauthRes.status, 401);
+        assert.match(unauthRes.headers.get("www-authenticate") ?? "", /Bearer/);
+
+        const unlistedAudRes = await configuredFetch(
+          new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: "Bearer verified-session" },
+            body: JSON.stringify({ action: "resource_view", resourceId: "starter-hub", aud: "https://unlisted.example" }),
+          }),
+          env,
+        );
+        assert.equal(unlistedAudRes.status, 400);
+        const unlistedAudBody = (await unlistedAudRes.json()) as { error: string };
+        assert.equal(unlistedAudBody.error, "invalid_audience");
+
+        // Fail closed when allowedAudiences is explicitly empty and reject invalid/PRC entries.
+        const emptyAudFetch = createWorkerFetch({
+          questEvidence: {
+            signingKey: { kid, privateKey: keyPair.privateKey },
+            verifyCaller: () => ({ ok: true, sub: "member-99" }),
+            allowedAudiences: [],
+          },
+        });
+        const emptyAudRes = await emptyAudFetch(
+          new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "resource_view", resourceId: "starter-hub", aud: "https://coloradostartups.org" }),
+          }),
+          env,
+        );
+        assert.equal(emptyAudRes.status, 400);
+
+        assert.throws(() =>
+          createWorkerFetch({
+            questEvidence: {
+              allowedAudiences: ["https://api.deepseek.com"],
+            },
+          }),
+        );
+
+        const issuedRes = await configuredFetch(
+          new Request(`${DEFAULT_PUBLIC_ORIGIN}${QUEST_EVIDENCE_PATH}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: "Bearer verified-session" },
+            body: JSON.stringify({ action: "resource_view", resourceId: "starter-hub", aud: "https://coloradostartups.org" }),
+          }),
+          env,
+        );
+        assert.equal(issuedRes.status, 200);
+        assert.equal(issuedRes.headers.get("cache-control"), "no-store");
+        const issued = (await issuedRes.json()) as { token: string; quest_id: string; algorithm: string };
+        assert.equal(issued.quest_id, EXPLORE_RESOURCES_QUEST_ID);
+        assert.equal(issued.algorithm, ML_DSA_65_ALGORITHM);
+
+        const httpVerified = await verifyExploreResourcesEvidence(
+          issued.token,
+          [{ kid, publicKey: keyPair.publicKey }],
+          { expectedAud: "https://coloradostartups.org", expectedSub: "member-99" },
+        );
+        assert.equal(httpVerified.ok, true);
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+  );
 });

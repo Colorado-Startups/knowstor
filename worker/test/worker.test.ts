@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import worker, { type WorkerEnv } from "../src/index.ts";
-import { PUBLIC_MCP_TOOLS } from "../src/mcp.ts";
+import { createRateLimiter } from "@colorado-startups/character-kit/worker";
+import worker, { createWorkerFetch, type WorkerEnv } from "../src/index.ts";
+import { DEFAULT_MCP_MAX_BODY_BYTES, PUBLIC_MCP_TOOLS } from "../src/mcp.ts";
 import { buildDirectory } from "../../packages/core/bundle.ts";
 import { main as cliMain } from "../../packages/core/cli.ts";
 
@@ -444,6 +445,137 @@ describe("worker/src/mcp & index", () => {
       const canary = "CANARY-INTL-REGION-99";
       const canaryRaw = await call("by_region", { region: `ile-de-france-${canary}` });
       assert.equal(canaryRaw.toLowerCase().includes(canary.toLowerCase()), false);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("enforces 413 bounded body limits and 400 invalid Content-Length on public POST /mcp", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "resourzeus-worker-cap-"));
+    try {
+      await cliMain(["init", "--pack", "startups", "--dir", tmp, "--name", "Cap Demo"]);
+      const built = buildDirectory({ root: tmp, write: true });
+      assert.equal(built.exitCode, 0);
+      const { env } = createTestEnv(path.join(tmp, "dist", "public"));
+
+      // Oversized body exceeding default 512 KiB limit returns 413 without reflecting payload.
+      const hugePadding = "x".repeat(DEFAULT_MCP_MAX_BODY_BYTES + 64);
+      const oversizedPayload = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping", params: { pad: hugePadding } });
+      const res413 = await worker.fetch(
+        new Request("https://demo.example/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+          body: oversizedPayload,
+        }),
+        env,
+      );
+      assert.equal(res413.status, 413);
+      assert.equal(res413.headers.get("access-control-allow-origin"), "*");
+      const body413 = await res413.text();
+      assert.equal(body413.includes("xxxxxxx"), false);
+
+      // Declared Content-Length over cap rejects immediately with 413.
+      const declaredRes = await worker.fetch(
+        new Request("https://demo.example/mcp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "content-length": String(DEFAULT_MCP_MAX_BODY_BYTES + 1),
+            "cf-connecting-ip": "203.0.113.21",
+          },
+          body: "{}",
+        }),
+        env,
+      );
+      assert.equal(declaredRes.status, 413);
+
+      // Streamed body without Content-Length cancels and returns 413 when exceeding custom maxBodyBytes.
+      const smallCapFetch = createWorkerFetch({ maxBodyBytes: 128, rateLimiter: null });
+      let cancelled = false;
+      let sent = 0;
+      const chunk = new TextEncoder().encode("a".repeat(80));
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (sent < 4) {
+            sent += 1;
+            controller.enqueue(chunk);
+          } else {
+            controller.close();
+          }
+        },
+        cancel() {
+          cancelled = true;
+        },
+      });
+      const streamRes = await smallCapFetch(
+        new Request("https://demo.example/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: stream,
+          // @ts-expect-error Node fetch supports duplex on streaming Request bodies
+          duplex: "half",
+        }),
+        env,
+      );
+      assert.equal(streamRes.status, 413);
+      assert.equal(cancelled, true);
+
+      // Malformed Content-Length returns 400.
+      const badLenRes = await worker.fetch(
+        new Request("https://demo.example/mcp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "content-length": "not-a-number",
+            "cf-connecting-ip": "203.0.113.22",
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+        }),
+        env,
+      );
+      assert.equal(badLenRes.status, 400);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("enforces per-IP 429 rate limiting with retry-after on public /mcp", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "resourzeus-worker-rl-"));
+    try {
+      await cliMain(["init", "--pack", "startups", "--dir", tmp, "--name", "Rate Limit Demo"]);
+      const built = buildDirectory({ root: tmp, write: true });
+      assert.equal(built.exitCode, 0);
+      const { env } = createTestEnv(path.join(tmp, "dist", "public"));
+
+      const limitedFetch = createWorkerFetch({
+        rateLimiter: createRateLimiter({ maxRequests: 3, windowMs: 60_000 }),
+      });
+      const ping = (ip: string) =>
+        new Request("https://demo.example/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+        });
+
+      for (let i = 0; i < 3; i += 1) {
+        assert.equal((await limitedFetch(ping("203.0.113.10"), env)).status, 200);
+      }
+      const blocked = await limitedFetch(ping("203.0.113.10"), env);
+      assert.equal(blocked.status, 429);
+      assert.equal(blocked.headers.get("access-control-allow-origin"), "*");
+      assert.ok(Number(blocked.headers.get("retry-after")) >= 1);
+
+      // Separate IP stays unaffected.
+      assert.equal((await limitedFetch(ping("203.0.113.11"), env)).status, 200);
+
+      // Default worker.fetch enforces 120 req/min per cf-connecting-ip.
+      const defaultIp = "203.0.113.42";
+      for (let i = 0; i < 120; i += 1) {
+        assert.equal((await worker.fetch(ping(defaultIp), env)).status, 200);
+      }
+      const overDefault = await worker.fetch(ping(defaultIp), env);
+      assert.equal(overDefault.status, 429);
+      assert.ok(Number(overDefault.headers.get("retry-after")) >= 1);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

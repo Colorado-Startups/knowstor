@@ -12,6 +12,6 @@ flowchart LR
 | Asset | Threat | Mitigation |
 | --- | --- | --- |
 | Public YAML Corpus | Prompt injection or URL phishing in descriptions | 16 deterministic safety self-tests block instructions, URLs, bare domains, and emails |
-| Edge Static & `/mcp` | Free Tier `100K`/day Worker exhaustion (`429`) | `run_worker_first` scoped strictly to `["/mcp"]`; static site & JSON served unlimited from CDN |
+| Edge Static & `/mcp` | Free Tier `100K`/day Worker exhaustion (`429`) and oversized POST bodies | `run_worker_first` scoped strictly to `["/mcp", "/mcp/", "/favicon.ico"]`; `512 KiB` bounded request body cap (`413` via `readBoundedBody`); per-`cf-connecting-ip` `120 req/min` rate limiting (`429` with `retry-after` via `createRateLimiter`); static site & JSON served unlimited `$0` from CDN |
 | Desktop Builder MCP | Unauthenticated local port access | Binds strictly to `127.0.0.1` with a random per-session bearer token |
 | OS Keyring & IPC | Token extraction via WebView | Tokens never leave Rust to WebView IPC; approval UI runs in an isolated window |

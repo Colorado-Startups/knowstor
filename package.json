@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "bin": {
     "knowstor": "./bin/knowstor.mjs",
@@ -35,6 +35,6 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@colorado-startups/character-kit": "^1.7.0"
+    "@colorado-startups/character-kit": "^1.9.0"
   }
 }

@@ -50,8 +50,6 @@ describe("desktop/src OSS app UI", () => {
       /AnythingLLM/i,
       /ChatGPT/i,
       /Grok/i,
-      /Cursor/i,
-      /Windsurf/i,
       /LM Studio/i,
       /Claude/i,
       /Antigravity/i,

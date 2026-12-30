@@ -50,7 +50,7 @@ describe("packages/mcp-bundle", () => {
     assert.equal(parsedM365.runtimes[0]?.type, "RemoteMCPServer");
     assert.equal(parsedM365.runtimes[0]?.auth?.type, "None");
     assert.ok(entries.some((e) => e.path === "clients/antigravity/mcp_config.json"));
-    const openhands = entries.find((e) => e.path === "clients/openhands/connector.json");
+    const openhands = entries.find((e) => e.path === "clients/openhands/mcp.json");
     assert.ok(openhands);
     assert.equal(
       JSON.parse(String(openhands.content)).mcpServers["resourzeus-demo"].url,
@@ -64,8 +64,6 @@ describe("packages/mcp-bundle", () => {
       "anythingllm",
       "openai",
       "grok",
-      "cursor",
-      "windsurf",
       "lmstudio",
       "claude",
       "antigravity",
@@ -88,7 +86,7 @@ describe("packages/mcp-bundle", () => {
       },
     });
 
-    const geminiCli = entries.find((e) => e.path === "clients/gemini-cli/settings.json");
+    const geminiCli = entries.find((e) => e.path === "clients/gemini/settings.json");
     assert.ok(geminiCli);
     assert.deepEqual(JSON.parse(String(geminiCli.content)), {
       mcpServers: {
@@ -161,7 +159,8 @@ describe("packages/mcp-bundle", () => {
     });
     const antigravity = entries.find((e) => e.path === "clients/antigravity/mcp_config.json");
     assert.ok(antigravity);
-    assert.equal(JSON.parse(String(antigravity.content)).mcpServers["resourzeus-demo"].url, queryUrl);
+    const antCfg = JSON.parse(String(antigravity.content)).mcpServers["resourzeus-demo"];
+    assert.equal(antCfg.serverUrl, queryUrl);
 
     const m365 = entries.find((e) => e.path === "clients/copilot-m365/mcp-plugin.json");
     assert.ok(m365);
@@ -175,7 +174,8 @@ describe("packages/mcp-bundle", () => {
     });
     const dollarAntigravity = dollarEntries.find((e) => e.path === "clients/antigravity/mcp_config.json");
     assert.ok(dollarAntigravity);
-    assert.equal(JSON.parse(String(dollarAntigravity.content)).mcpServers["resourzeus-demo"].url, dollarQueryUrl);
+    const dollarAntCfg = JSON.parse(String(dollarAntigravity.content)).mcpServers["resourzeus-demo"];
+    assert.equal(dollarAntCfg.serverUrl, dollarQueryUrl);
     const dollarM365 = dollarEntries.find((e) => e.path === "clients/copilot-m365/mcp-plugin.json");
     assert.ok(dollarM365);
     assert.equal(JSON.parse(String(dollarM365.content)).runtimes[0].spec.url, dollarQueryUrl);

@@ -343,8 +343,6 @@ mod tests {
             "anythingllm",
             "openai",
             "grok",
-            "cursor",
-            "windsurf",
             "lmstudio",
             "claude",
             "antigravity",

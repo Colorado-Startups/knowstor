@@ -35,6 +35,6 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@colorado-startups/character-kit": "^1.7.0"
+    "@colorado-startups/character-kit": "^1.9.0"
   }
 }

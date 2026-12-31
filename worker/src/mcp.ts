@@ -81,6 +81,7 @@ export interface AtlasAssetReport {
 
 export interface PublicToolDef {
   name: string;
+  title: string;
   description: string;
   annotations: {
     title: string;
@@ -95,6 +96,7 @@ export interface PublicToolDef {
 export const PUBLIC_MCP_TOOLS: readonly PublicToolDef[] = [
   {
     name: "search_resources",
+    title: "Search Directory Resources",
     description: "Search active listings by keyword, category, stage, or region.",
     annotations: {
       title: "Search Directory Resources",
@@ -117,6 +119,7 @@ export const PUBLIC_MCP_TOOLS: readonly PublicToolDef[] = [
   },
   {
     name: "guided_path",
+    title: "Guided Directory Path",
     description: "Return active listings ordered for a stage, optional category, and optional region.",
     annotations: {
       title: "Guided Directory Path",
@@ -138,6 +141,7 @@ export const PUBLIC_MCP_TOOLS: readonly PublicToolDef[] = [
   },
   {
     name: "by_category",
+    title: "List Resources By Category",
     description: "List active resources belonging to a specific directory category.",
     annotations: {
       title: "List Resources By Category",
@@ -158,6 +162,7 @@ export const PUBLIC_MCP_TOOLS: readonly PublicToolDef[] = [
   },
   {
     name: "by_region",
+    title: "List Resources By Region",
     description: "List active resources serving a geographic region or broad/statewide corridor.",
     annotations: {
       title: "List Resources By Region",
@@ -178,6 +183,7 @@ export const PUBLIC_MCP_TOOLS: readonly PublicToolDef[] = [
   },
   {
     name: "resource_details",
+    title: "Get Resource Details",
     description: "Fetch the full verified record for one directory listing ID.",
     annotations: {
       title: "Get Resource Details",
@@ -197,6 +203,7 @@ export const PUBLIC_MCP_TOOLS: readonly PublicToolDef[] = [
   },
   {
     name: "directory_coverage",
+    title: "Inspect Directory Coverage & Shields",
     description: "Inspect Atlas coverage completion, active shields, and next 60-second verification bounties.",
     annotations: {
       title: "Inspect Directory Coverage & Shields",

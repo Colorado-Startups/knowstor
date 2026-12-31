@@ -144,6 +144,9 @@ describe("worker/src/mcp & index", () => {
       const listBody = (await listRes.json()) as { result: { tools: typeof PUBLIC_MCP_TOOLS } };
       assert.equal(listBody.result.tools.length, 6);
       for (const t of listBody.result.tools) {
+        assert.equal(typeof t.title, "string");
+        assert.ok(t.title.trim().length > 0);
+        assert.equal(t.title, t.annotations.title);
         assert.equal(t.annotations.readOnlyHint, true);
         assert.equal(t.annotations.destructiveHint, false);
       }

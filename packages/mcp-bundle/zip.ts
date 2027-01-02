@@ -254,12 +254,13 @@ export function renderClientEntries(options: BundleGenerationOptions): ZipEntryI
       ? recipe.remoteConfig.replaceAll(RECIPE_PLACEHOLDER_URL, () => cleanUrl)
       : recipe.remoteConfig;
     const rawFileName = recipe.configPath.split("/").pop() || "";
+    const isYamlRecipe = entry.remoteConfigKind.endsWith("Yaml");
     const fileName =
       entry.configFormat === "portal" ||
       rawFileName === "." ||
       rawFileName === ".." ||
       !/^[A-Za-z0-9._-]+$/.test(rawFileName)
-        ? "connector.json"
+        ? (isYamlRecipe ? "connector.yaml" : "connector.json")
         : rawFileName;
     entries.push({
       path: `clients/${entry.id}/${fileName}`,
